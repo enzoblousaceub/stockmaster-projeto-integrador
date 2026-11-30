@@ -12,10 +12,11 @@ Serviço no Render: `estoque-master` (https://estoque-master-w4xl.onrender.com).
 | Login por e-mail e senha | Feito |
 | Convite por e-mail no código (link + código de uso único, 48 h) | Feito |
 | `Auth__AdminEmail` e `App__PublicBaseUrl` no Render | Feito |
+| Deploy automático pela CI | Feito |
 | Conta no Resend e API key | **Pendente** |
 | `Email__ResendApiKey` e `Email__From` no Render | **Pendente** |
 | Domínio próprio verificado no Resend | **Pendente (bloqueia produção real)** |
-| Remover `Auth__AdminUsuario` do Render | **Pendente** (só depois de confirmar que o deploy novo está no ar) |
+| Remover `Auth__AdminUsuario` do Render | **Pendente** (só depois de confirmar o login do Admin por e-mail) |
 
 ## Variáveis de ambiente envolvidas
 
@@ -31,9 +32,9 @@ Serviço no Render: `estoque-master` (https://estoque-master-w4xl.onrender.com).
 
 ## Etapa 0: conferir o deploy
 
-1. No Render, em **Deploys**, confirme que o commit do PR #3 foi publicado (o gatilho do deploy é **Manual**: merge sozinho não publica; use *Manual Deploy → Deploy latest commit*).
-2. Em **Logs**, procure `Conta '…' migrada para o e-mail …`.
-3. Entre no sistema com o e-mail do `Auth__AdminEmail` e a senha de sempre.
+1. O deploy é automático: todo push na `main` com testes verdes publica no Render (ver [`migracao-supabase.md`](migracao-supabase.md)). O site no ar já tem o código do PR #3. Em caso de dúvida, confira o commit em Render → **Deploys**.
+2. Se o banco veio de antes do login por e-mail, procure em **Logs** `Conta '…' migrada para o e-mail …`. No Supabase, que começou vazio, essa linha não aparece: o Admin já é criado com e-mail.
+3. Entre no sistema com o e-mail do `Auth__AdminEmail` e a senha do Admin (a inicial é a de `Auth__AdminSenha`).
 4. Se outras contas antigas (sem e-mail) aparecerem no log como "NAO consegue entrar", desative-as e recrie com o e-mail da pessoa.
 5. Só então remova `Auth__AdminUsuario` do Render (ela não é mais usada).
 
@@ -51,19 +52,19 @@ O remetente de teste do Resend só entrega para o **e-mail dono da conta Resend*
    - `Email__ResendApiKey` = a chave criada
    - `Email__From` = `Stock Master <onboarding@resend.dev>`
 2. Salve e aguarde o serviço reiniciar.
-3. No sistema, em **Usuários → Novo usuário**, crie alguém com o **mesmo e-mail da conta Resend**.
+3. No sistema, em **Equipe → Adicionar pessoa**, crie alguém com o **mesmo e-mail da conta Resend**.
    - Esse e-mail deve ser **diferente do e-mail do Admin** (o e-mail é único). Se for o mesmo, cadastre a conta Resend com outro e-mail seu.
 4. Verifique:
    - O e-mail "Segue convite para criar conta" chegou (confira também o spam).
    - O link abre `/ativar` com e-mail e código preenchidos.
    - Dá para criar a senha e entrar.
-   - O Admin viu apenas o aviso "Convite enviado" (sem o código na tela).
+   - O Admin viu apenas o aviso "Convite enviado por e-mail" (sem o código na tela).
 
 ### Se o e-mail não chegar
 - Render → **Logs**: procure `Resend recusou o envio (HTTP …)` (o número indica a causa: 401/403 = chave ou remetente inválido; 422 = destinatário/remetente não permitido; 429 = limite).
 - `E-mail nao configurado` no log = `Email__ResendApiKey` ou `Email__From` ausentes ou vazias.
 - O Admin vê o código na tela como fallback, então o usuário criado não fica bloqueado.
-- A tela de auditoria registra `convite_email` com `ok` ou `falha`.
+- A auditoria registra `convite_email` com `ok` ou `falha`. Ela ainda não tem tela: consulte `GET /api/audit?limite=20` logado como Admin.
 
 ## Etapa 3: produção real (precisa de domínio)
 
@@ -86,7 +87,8 @@ Sem domínio verificado o Resend **não envia para qualquer pessoa**. Esta é a 
 
 ## Checklist rápido
 
-- [ ] Deploy do PR #3 publicado e login do Admin por e-mail funcionando
+- [x] Deploy com o código do PR #3 publicado
+- [ ] Login do Admin por e-mail confirmado em produção
 - [ ] `Auth__AdminUsuario` removida do Render
 - [ ] Conta no Resend criada e API key (Sending access) gerada
 - [ ] `Email__ResendApiKey` e `Email__From` (teste) no Render
