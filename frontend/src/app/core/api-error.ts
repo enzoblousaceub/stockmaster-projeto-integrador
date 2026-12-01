@@ -38,12 +38,12 @@ export function messageFor(p: ApiProblem): string {
     case 'password_too_short': return 'A senha deve ter entre 8 e 128 caracteres.';
     case 'password_weak': return 'Escolha uma senha menos comum: não use o próprio e-mail nem caracteres repetidos.';
     case 'activation_code_invalid': return 'Código de ativação inválido. Confira o e-mail e o código.';
-    case 'activation_code_expired': return 'Este código expirou. Peça um novo código ao administrador.';
-    case 'activation_code_used': return 'Este código já foi utilizado. Entre com a sua senha ou peça um novo código ao administrador.';
+    case 'activation_code_expired': return 'Este código expirou. Peça um novo código ao Dono.';
+    case 'activation_code_used': return 'Este código já foi utilizado. Entre com a sua senha ou peça um novo código ao Dono.';
     case 'email_exists': return 'Já existe um usuário com este e-mail.';
     case 'email_locked': return 'O e-mail só pode ser alterado enquanto a pessoa não ativou o acesso.';
     case 'user_inactive': return 'Usuário inativo. Reative-o antes de redefinir o acesso.';
-    case 'last_admin': return 'Não é possível desativar, rebaixar ou redefinir o último administrador ativo.';
+    case 'last_admin': return 'Não é possível desativar, rebaixar ou redefinir o último Dono ativo.';
     case 'forbidden': return 'Você não tem permissão para esta ação.';
     case 'insufficient_stock': return 'Estoque insuficiente: a saída deixaria o saldo negativo.';
     case 'quantity_out_of_range': return 'O saldo deve ficar entre 0 e 1.000.000.';

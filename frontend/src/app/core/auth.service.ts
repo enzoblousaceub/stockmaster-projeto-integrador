@@ -31,6 +31,8 @@ export class AuthService {
   readonly canWrite = this.isAdmin;
   /** Entradas, ajustes e cadastro: só Admin (o funcionário só vende). */
   readonly canMove = this.isAdmin;
+  /** Custo e margem: só o Dono (a API também não envia aos outros perfis). */
+  readonly seesCost = this.isAdmin;
   readonly isOperator = computed(() => this.user()?.perfil === 'Operador');
   /** Registrar vendas no balcão: Admin ou Operador. */
   readonly canSell = computed(() => this.user()?.perfil === 'Admin' || this.user()?.perfil === 'Operador');

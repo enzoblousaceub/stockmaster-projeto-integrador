@@ -5,6 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../core/auth.service';
 import { messageFor, parseProblem } from '../../core/api-error';
+import { PERFIL_NOME } from '../user-dialogs/perfis';
 import { ThemeMode, ThemeService } from '../../theme.service';
 
 @Component({
@@ -40,7 +41,7 @@ import { ThemeMode, ThemeService } from '../../theme.service';
         <section class="setting" aria-labelledby="sec-account">
           <h3 id="sec-account">Conta</h3>
           <div class="kv"><span>E-mail</span><b>{{ me.email }}</b></div>
-          <div class="kv"><span>Perfil</span><span class="chip" [class.chip-admin]="me.perfil === 'Admin'">{{ me.perfil }}</span></div>
+          <div class="kv"><span>Perfil</span><span class="chip" [class.chip-admin]="me.perfil === 'Admin'">{{ perfilNome[me.perfil] }}</span></div>
 
           <form class="pw" (submit)="$event.preventDefault(); changePassword()" novalidate>
             <h4>Alterar senha</h4>
@@ -124,6 +125,7 @@ import { ThemeMode, ThemeService } from '../../theme.service';
 export class SettingsDialogComponent {
   readonly theme = inject(ThemeService);
   readonly auth = inject(AuthService);
+  readonly perfilNome = PERFIL_NOME;
   private router = inject(Router);
   private ref = inject(MatDialogRef<SettingsDialogComponent>);
   private snack = inject(MatSnackBar);

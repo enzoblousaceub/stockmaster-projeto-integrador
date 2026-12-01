@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
-import { Product, CreateProduct, UpdateProduct, DashboardStats, Movement, MovementResult, NewMovement, ReportSummary, StockAlert, Sale, NewSale } from '../models/product.model';
+import { Product, CreateProduct, UpdateProduct, DashboardStats, Movement, MovementResult, NewMovement, ReportSummary, StockAlert, Sale, NewSale, TodaySales } from '../models/product.model';
 
 @Injectable({
   providedIn: 'root'
@@ -29,11 +29,6 @@ export class ProductService {
 
   updateProduct(id: number, product: UpdateProduct): Observable<Product> {
     return this.http.put<Product>(`${this.apiUrl}/${id}`, product);
-  }
-
-  /** Ajuste atômico de quantidade no servidor (sem lost update). 409 = fora de 0..1.000.000. */
-  adjustQuantity(id: number, delta: number, variantId?: number): Observable<Product> {
-    return this.http.patch<Product>(`${this.apiUrl}/${id}/quantity`, { delta, variantId }).pipe(timeout(15000));
   }
 
   /** Variações zeradas ou no mínimo (zeradas primeiro). */
@@ -92,6 +87,11 @@ export class ProductService {
   /** Mais recentes primeiro (o funcionário recebe só as próprias). */
   getSales(limit = 20): Observable<Sale[]> {
     return this.http.get<Sale[]>('/api/sales', { params: { limit } });
+  }
+
+  /** Totais do dia calculados no servidor (o vendedor recebe só os próprios). */
+  getTodaySales(): Observable<TodaySales> {
+    return this.http.get<TodaySales>('/api/sales/today');
   }
 
   // ---------- relatórios ----------

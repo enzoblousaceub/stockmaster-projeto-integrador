@@ -15,4 +15,4 @@
 .axis { display: flex; justify-content: space-between; margin-top: 4px; }
 .total { margin: 12px 0 0; text-align: right; }
 @media (max-width: 899px) { .cols { grid-template-columns: 1fr; } }
-@media (max-width: 599px) { .hide-sm { display: none; } .periods { width: 100%; } .period { flex: 1; } }
+@media (max-width: 599px) { .hide-sm { display: none; } .tbl th, .tbl td { padding-inline: 8px; &:first-child { padding-left: 16px; } &:last-child { padding-right: 16px; } } .periods { width: 100%; } .period { flex: 1; } }

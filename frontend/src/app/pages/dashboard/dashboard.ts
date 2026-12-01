@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { GarmentComponent } from '../../components/garment/garment';
 import { ProductService } from '../../services/product.service';
 import { AuthService } from '../../core/auth.service';
-import { DashboardStats, PAYMENT_LABEL, Sale, StockAlert, monogram, productImageUrl, variantText } from '../../models/product.model';
+import { DashboardStats, PAYMENT_LABEL, Sale, StockAlert, TodaySales, monogram, productImageUrl, variantText } from '../../models/product.model';
 
 /** Início do dono: o que fazer agora (atalhos), como foi o dia, o que precisa repor e quanto vale o estoque. */
 @Component({
@@ -26,7 +26,8 @@ export class DashboardComponent {
   readonly state = signal<'loading' | 'error' | 'ready'>('loading');
   readonly stats = signal<DashboardStats | null>(null);
   readonly alerts = signal<StockAlert[]>([]);
-  readonly sales = signal<Sale[]>([]);
+  /** vendas de hoje somadas no servidor; nulo = perfil que não vende ou falha ao carregar */
+  readonly todaySales = signal<TodaySales | null>(null);
   readonly showAllAlerts = signal(false);
 
   readonly name = computed(() => {
@@ -39,12 +40,6 @@ export class DashboardComponent {
   })();
   readonly today = new Date();
 
-  /** vendas de hoje (dia local), sem as desfeitas */
-  readonly todaySales = computed(() => {
-    const d = new Date().toDateString();
-    return this.sales().filter((s) => !s.undoneAt && new Date(s.createdAt).toDateString() === d);
-  });
-  readonly todayPieces = computed(() => this.todaySales().reduce((n, s) => n + s.totalItems, 0));
   readonly outCount = computed(() => this.alerts().filter((a) => a.quantity === 0).length);
   readonly visibleAlerts = computed(() => (this.showAllAlerts() ? this.alerts() : this.alerts().slice(0, 6)));
 
@@ -57,13 +52,13 @@ export class DashboardComponent {
     forkJoin({
       stats: this.api.getStats(),
       alerts: this.api.getAlerts(),
-      // o Visualizador não registra vendas: a lista simplesmente não aparece
-      sales: this.auth.canSell() ? this.api.getSales(100).pipe(catchError(() => of([] as Sale[]))) : of([] as Sale[])
+      // o perfil Consulta não registra vendas: a lista simplesmente não aparece
+      today: this.auth.canSell() ? this.api.getTodaySales().pipe(catchError(() => of(null))) : of(null)
     }).subscribe({
-      next: ({ stats, alerts, sales }) => {
+      next: ({ stats, alerts, today }) => {
         this.stats.set(stats);
         this.alerts.set(alerts);
-        this.sales.set(sales);
+        this.todaySales.set(today);
         this.state.set('ready');
       },
       error: () => this.state.set('error')

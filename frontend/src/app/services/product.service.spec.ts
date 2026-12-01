@@ -10,50 +10,6 @@ const product: Product = {
   createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z'
 };
 
-describe('ProductService.adjustQuantity', () => {
-  let service: ProductService;
-  let http: HttpTestingController;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    service = TestBed.inject(ProductService);
-    http = TestBed.inject(HttpTestingController);
-  });
-
-  it('envia PATCH /api/products/{id}/quantity com o delta no corpo', () => {
-    let result: Product | undefined;
-    service.adjustQuantity(5, -2).subscribe((p) => (result = p));
-
-    const req = http.expectOne('/api/products/5/quantity');
-    expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ delta: -2 });
-    req.flush({ ...product, quantity: 5 });
-
-    expect(result?.quantity).toBe(5);
-    http.verify();
-  });
-
-  it('falha por timeout quando o PATCH não responde em 15 s', () => {
-    vi.useFakeTimers();
-    let error: unknown;
-    service.adjustQuantity(5, 1).subscribe({ error: (e) => (error = e) });
-    http.expectOne('/api/products/5/quantity'); // sem resposta
-    vi.advanceTimersByTime(15000);
-    expect((error as Error)?.name).toBe('TimeoutError');
-  });
-
-  afterEach(() => vi.useRealTimers());
-
-  it('propaga o erro HTTP (ex.: 409) ao chamador', () => {
-    let status = 0;
-    service.adjustQuantity(5, -100).subscribe({ error: (e) => (status = e.status) });
-
-    http.expectOne('/api/products/5/quantity').flush({ title: 'Invalid stock quantity' }, { status: 409, statusText: 'Conflict' });
-
-    expect(status).toBe(409);
-  });
-});
-
 describe('ProductService: movimentações, imagem e relatórios', () => {
   let service: ProductService;
   let http: HttpTestingController;
@@ -64,7 +20,33 @@ describe('ProductService: movimentações, imagem e relatórios', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    vi.useRealTimers();
+    http.verify();
+  });
+
+  it('a movimentação falha por timeout quando o servidor não responde em 15 s', () => {
+    vi.useFakeTimers();
+    let error: unknown;
+    service.addMovement(5, { type: 'Saida', quantity: 1, reason: 'Perda' }).subscribe({ error: (e) => (error = e) });
+    http.expectOne('/api/products/5/movements'); // sem resposta
+    vi.advanceTimersByTime(15000);
+    expect((error as Error)?.name).toBe('TimeoutError');
+  });
+
+  it('propaga o erro HTTP (ex.: 409 estoque insuficiente) ao chamador', () => {
+    let status = 0;
+    service.addMovement(5, { type: 'Saida', quantity: 100, reason: 'Perda' }).subscribe({ error: (e) => (status = e.status) });
+    http.expectOne('/api/products/5/movements').flush({ code: 'insufficient_stock' }, { status: 409, statusText: 'Conflict' });
+    expect(status).toBe(409);
+  });
+
+  it('GET /api/sales/today traz os totais do dia', () => {
+    let pieces = 0;
+    service.getTodaySales().subscribe((t) => (pieces = t.pieces));
+    http.expectOne('/api/sales/today').flush({ date: '2026-12-01', count: 120, pieces: 240, latest: [] });
+    expect(pieces).toBe(240);
+  });
 
   it('POST /api/products/{id}/movements com o corpo da movimentação', () => {
     service.addMovement(5, { type: 'Saida', quantity: 2, reason: 'Venda' }).subscribe();

@@ -2,12 +2,10 @@ import { Component, ElementRef, computed, inject, viewChild } from '@angular/cor
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
-import { SettingsDialogComponent } from './components/settings-dialog/settings-dialog';
+import { PERFIL_NOME } from './components/user-dialogs/perfis';
 import { AuthService } from './core/auth.service';
 
 interface NavLink { path: string; label: string; icon: string; id: string; exact: boolean; }
-
-const ROLE_NAME: Record<string, string> = { Admin: 'Dono', Operador: 'Vendedor', Visualizador: 'Consulta' };
 
 @Component({
   selector: 'app-root',
@@ -31,7 +29,7 @@ export class AppComponent {
     const local = (this.auth.user()?.email ?? '').split('@')[0].split(/[._-]/)[0];
     return local ? local[0].toUpperCase() + local.slice(1) : '';
   });
-  readonly roleName = computed(() => ROLE_NAME[this.auth.user()?.perfil ?? ''] ?? '');
+  readonly roleName = computed(() => { const p = this.auth.user()?.perfil; return p ? PERFIL_NOME[p] : ''; });
 
   /** Menu por perfil: o vendedor só vê o que usa no balcão. */
   readonly links = computed<NavLink[]>(() => {
@@ -46,7 +44,9 @@ export class AppComponent {
     return all.filter((l) => l.show);
   });
 
-  openSettings(): void {
+  async openSettings(): Promise<void> {
+    // carregado só ao abrir: não pesa no primeiro acesso
+    const { SettingsDialogComponent } = await import('./components/settings-dialog/settings-dialog');
     this.dialog.open(SettingsDialogComponent, {
       width: '440px',
       maxWidth: 'calc(100vw - 32px)',
