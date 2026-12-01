@@ -57,6 +57,16 @@
   }
 }
 
+.photo-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 8px;
+}
+.photo-hint { color: var(--sm-text-2); font-size: 0.8125rem; }
+.ai-hint { color: var(--sm-primary); font-weight: 600; }
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -52,6 +52,9 @@ builder.Services.AddAppAuth(builder.Configuration);
 var connectionString = DatabaseConnection.Resolve(builder.Configuration);
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
+// Reconhecimento de produto por foto (Gemini). Sem Gemini__ApiKey o endpoint responde 503.
+builder.Services.AddHttpClient<backend.Ai.IVisionService, backend.Ai.GeminiVisionService>(c => c.Timeout = TimeSpan.FromSeconds(60));
+
 // CORS: o front e servido pelo mesmo host, entao em producao nao ha CORS.
 // So habilita para as origens listadas em Cors:AllowedOrigins (ex.: http://localhost:4200 em dev).
 var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
@@ -78,6 +81,11 @@ var writeLimit = builder.Configuration.GetValue("RateLimit:WritePerMinute", 120)
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Limite por usuario para a analise de foto (protege a cota gratuita do Gemini)
+    var visionPerHour = builder.Configuration.GetValue("Gemini:MaxPerUserPerHour", 30);
+    options.AddPolicy("vision", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.Identity?.Name ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = visionPerHour, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
     {
         if (!context.Request.Path.StartsWithSegments("/api"))

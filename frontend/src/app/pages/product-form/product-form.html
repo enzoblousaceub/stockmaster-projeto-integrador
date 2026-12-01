@@ -13,17 +13,33 @@
     <form id="product-form" class="fields" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
       <fieldset class="section" [disabled]="loading && isEditMode">
         <legend>Identificação</legend>
+        @if (!isEditMode) {
+          <div class="photo-bar">
+            <input #photo type="file" accept="image/*" capture="environment" hidden id="input-photo"
+              (change)="onPhotoSelected($event)">
+            <button type="button" class="btn btn-outline" id="btn-photo" [disabled]="analyzing || loading"
+              (click)="photo.click()">
+              <mat-icon aria-hidden="true">{{ analyzing ? 'hourglass_top' : 'photo_camera' }}</mat-icon>
+              <span>{{ analyzing ? 'Analisando foto…' : 'Preencher por foto' }}</span>
+            </button>
+            <span class="photo-hint" role="status" aria-live="polite">
+              {{ analyzing ? 'Isso leva alguns segundos.' : 'Tire uma foto da peça para sugerir nome, descrição e categoria.' }}
+            </span>
+          </div>
+        }
         <div class="grid">
           <mat-form-field appearance="fill" subscriptSizing="dynamic">
             <mat-label>Nome do produto</mat-label>
-            <input matInput formControlName="name" id="input-name" autocomplete="off" enterkeyhint="next" required>
+            @if (aiFilled.has('name')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
+            <input matInput formControlName="name" id="input-name" (input)="clearAi('name')" autocomplete="off" enterkeyhint="next" required>
             @if (form.get('name')?.hasError('required')) { <mat-error>Informe o nome do produto</mat-error> }
             @if (form.get('name')?.hasError('maxlength')) { <mat-error>Máximo de 200 caracteres</mat-error> }
           </mat-form-field>
 
           <mat-form-field appearance="fill" subscriptSizing="dynamic">
             <mat-label>Categoria</mat-label>
-            <input matInput formControlName="category" id="input-category" list="category-options"
+            @if (aiFilled.has('category')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
+            <input matInput formControlName="category" id="input-category" (input)="clearAi('category')" list="category-options"
               autocomplete="off" enterkeyhint="next" required>
             <datalist id="category-options">
               @for (c of categories; track c) { <option [value]="c"></option> }
@@ -34,7 +50,8 @@
 
           <mat-form-field appearance="fill" subscriptSizing="dynamic" class="span-2">
             <mat-label>Descrição (opcional)</mat-label>
-            <textarea matInput formControlName="description" id="input-description" rows="3"></textarea>
+            @if (aiFilled.has('description')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
+            <textarea matInput formControlName="description" id="input-description" (input)="clearAi('description')" rows="3"></textarea>
             @if (form.get('description')?.hasError('maxlength')) { <mat-error>Máximo de 500 caracteres</mat-error> }
           </mat-form-field>
         </div>

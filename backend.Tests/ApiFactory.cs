@@ -16,6 +16,10 @@ public static class SharedPostgres
 {
     private static readonly Lazy<Task<string>> Server = new(async () =>
     {
+        // Sem Docker: aponte TEST_POSTGRES_CONNECTION para um Postgres (usuario com CREATEDB) e cada teste usa um banco proprio.
+        var external = Environment.GetEnvironmentVariable("TEST_POSTGRES_CONNECTION");
+        if (!string.IsNullOrWhiteSpace(external)) return external;
+
         var container = new PostgreSqlBuilder().WithImage("postgres:17").Build();
         await container.StartAsync();
         return container.GetConnectionString();
@@ -45,6 +49,22 @@ public class FakeEmailSender : backend.Security.IEmailSender
     }
 }
 
+/// <summary>Visao falsa: nenhum teste chama o Gemini.</summary>
+public class FakeVisionService : backend.Ai.IVisionService
+{
+    public bool IsConfigured { get; set; } = true;
+    public backend.Ai.ProductSuggestion? Result { get; set; } = new("Mouse sem fio", "Mouse optico preto.", "Perifericos");
+    public string? LastMime { get; private set; }
+    public IReadOnlyCollection<string> LastCategories { get; private set; } = Array.Empty<string>();
+
+    public Task<backend.Ai.ProductSuggestion?> AnalyzeProductAsync(byte[] image, string mimeType, IReadOnlyCollection<string> knownCategories, CancellationToken ct)
+    {
+        LastMime = mimeType;
+        LastCategories = knownCategories;
+        return Task.FromResult(Result);
+    }
+}
+
 /// <summary>
 /// Fabrica de testes de integracao contra PostgreSQL real. O provedor e escolhido em
 /// <see cref="ConfigureDatabase"/>; para outro banco basta herdar e sobrescrever.
@@ -59,6 +79,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected virtual string HmacKeySetting => CodeHmacKey;
 
     public FakeEmailSender Email { get; } = new();
+    public FakeVisionService Vision { get; } = new();
 
     private readonly string _connectionString = SharedPostgres.NewDatabaseAsync().GetAwaiter().GetResult();
 
@@ -86,6 +107,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             foreach (var d in descriptors) services.Remove(d);
 
             services.AddSingleton<backend.Security.IEmailSender>(Email);
+            services.AddSingleton<backend.Ai.IVisionService>(Vision);
             ConfigureDatabase(services, _connectionString);
         });
     }

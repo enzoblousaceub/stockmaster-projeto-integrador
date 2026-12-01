@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
-import { Product, CreateProduct, UpdateProduct, DashboardStats } from '../models/product.model';
+import { Product, CreateProduct, UpdateProduct, DashboardStats, ProductSuggestion } from '../models/product.model';
 
 @Injectable({
   providedIn: 'root'
@@ -42,6 +42,13 @@ export class ProductService {
 
   getStats(): Observable<DashboardStats> {
     return this.http.get<DashboardStats>(`${this.apiUrl}/stats`);
+  }
+
+  /** Envia a foto (JPEG já reduzido) e recebe uma SUGESTÃO de cadastro; nada é gravado no servidor. */
+  analyzeImage(image: Blob): Observable<ProductSuggestion> {
+    const form = new FormData();
+    form.append('image', image, 'foto.jpg');
+    return this.http.post<ProductSuggestion>(`${this.apiUrl}/analyze-image`, form).pipe(timeout(45000));
   }
 
   getCategories(): Observable<string[]> {

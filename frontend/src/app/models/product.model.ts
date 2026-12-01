@@ -36,3 +36,10 @@ export interface DashboardStats {
   outOfStockCount: number;
   categories: number;
 }
+
+/** Sugestão devolvida pela análise da foto (apenas sugestão; o usuário revisa antes de salvar). */
+export interface ProductSuggestion {
+  name: string;
+  description?: string | null;
+  category: string;
+}

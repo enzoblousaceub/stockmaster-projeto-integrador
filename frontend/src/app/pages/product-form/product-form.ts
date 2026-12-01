@@ -8,6 +8,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ProductService } from '../../services/product.service';
+import { parseProblem } from '../../core/api-error';
+import { resizeToJpeg } from '../../core/image-resize';
 
 /** Preço com no máximo 2 casas decimais. */
 function twoDecimals(c: AbstractControl): ValidationErrors | null {
@@ -36,6 +38,8 @@ export class ProductFormComponent implements OnInit {
   categories: string[] = [];
   pageTitle = 'Novo produto';
   previewOpen = false;
+  analyzing = false;
+  aiFilled = new Set<string>();
 
   constructor(
     private fb: FormBuilder,
@@ -98,6 +102,59 @@ export class ProductFormComponent implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  /** Foto escolhida/tirada: reduz, envia para análise e preenche (só) nome, descrição e categoria. */
+  async onPhotoSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // permite escolher a mesma foto de novo
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.snackBar.open('Escolha um arquivo de imagem.', 'Fechar', { duration: 4000 });
+      return;
+    }
+
+    this.analyzing = true;
+    this.cdr.markForCheck();
+    try {
+      const blob = await resizeToJpeg(file);
+      this.productService.analyzeImage(blob).subscribe({
+        next: s => {
+          this.form.patchValue({ name: s.name, description: s.description ?? '', category: s.category });
+          this.form.markAsDirty();
+          this.aiFilled = new Set(['name', 'category', ...(s.description ? ['description'] : [])]);
+          this.analyzing = false;
+          this.snackBar.open('Campos preenchidos pela foto. Revise antes de cadastrar.', 'Fechar', { duration: 5000 });
+          this.cdr.markForCheck();
+        },
+        error: err => this.onAnalyzeError(err)
+      });
+    } catch {
+      this.analyzing = false;
+      this.snackBar.open('Não foi possível ler esta imagem. Tente outra foto.', 'Fechar', { duration: 4000 });
+      this.cdr.markForCheck();
+    }
+  }
+
+  private onAnalyzeError(err: unknown): void {
+    const p = parseProblem(err);
+    const msg =
+      p.status === 503 ? 'O reconhecimento por foto não está disponível. Preencha manualmente.' :
+      p.status === 422 ? 'Não consegui identificar o produto. Tente outra foto (boa luz, fundo limpo) ou preencha manualmente.' :
+      p.status === 429 ? 'Limite de análises por foto atingido. Tente novamente mais tarde.' :
+      p.status === 413 ? 'A imagem é muito grande.' :
+      p.status === 415 ? 'Formato não suportado. Use JPEG, PNG ou WebP.' :
+      p.code === 'network' ? 'Sem conexão com o servidor.' :
+      'Falha ao analisar a foto. Preencha manualmente.';
+    this.analyzing = false;
+    this.snackBar.open(msg, 'Fechar', { duration: 6000 });
+    this.cdr.markForCheck();
+  }
+
+  /** Remove a marca "sugerido por IA" assim que o usuário edita o campo. */
+  clearAi(field: string): void {
+    if (this.aiFilled.delete(field)) this.cdr.markForCheck();
   }
 
   onSubmit(): void {
