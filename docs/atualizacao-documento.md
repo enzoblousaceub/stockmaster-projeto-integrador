@@ -20,20 +20,20 @@ Substituir a stack:
 | RF002 Identificação única automática | Implementado (Id único; o código `#0001` aparece na auditoria, mas hoje não é exibido nas telas) |
 | RF003 Upload de imagens | Implementado (1 imagem por produto, JPEG/PNG/WebP até 2 MB; no celular, câmera ou galeria) |
 | RF004 Validação de campos | Implementado (front e back) |
-| RF005 Edição e exclusão | Implementado (com confirmação na exclusão e auditoria; a edição não apaga vendas feitas com a tela aberta) |
+| RF005 Edição e exclusão | Implementado (com confirmação na exclusão e auditoria; ao excluir, as peças em estoque saem como ajuste; a edição não apaga vendas feitas com a tela aberta) |
 | RF006 Entrada com quantidade e data | Implementado (tela "Chegou mercadoria", com a data do momento; a API também aceita data informada) |
-| RF007 Saída com quantidade e motivo | Parcial nas telas: a venda tem tela e grava o motivo "Venda". A saída avulsa com motivo obrigatório (perda, uso interno...) existe só na API. Não permite saldo negativo |
+| RF007 Saída com quantidade e motivo | Implementado (a venda grava o motivo "Venda"; a tela "Saída sem venda" registra perda, defeito, uso interno, devolução ou outro motivo). Não permite saldo negativo, nem no banco |
 | RF008 Atualização automática do saldo | Implementado (saldo de cada variação = soma do histórico) |
 | RF009 Estoque atual em tempo real | Implementado (por produto e por tamanho) |
-| RF010 Previsão de ruptura | Implementado (por produto, com a média diária de saídas no período de 7, 30 ou 90 dias) |
-| RF011 Recomendação de compra | Implementado (consumo de 30 dias + mínimo − saldo) |
+| RF010 Previsão de ruptura | Implementado (por produto, com a média diária de vendas no período de 7, 30 ou 90 dias) |
+| RF011 Recomendação de compra | Implementado (por tamanho: vendas de 30 dias + mínimo − saldo; todo tamanho esgotado ou no mínimo aparece) |
 | RF012 Reconhecimento por imagem | Futuro |
 | RF013 Chatbot | Futuro (planejado em `docs/features-ia.md`) |
 
 Requisitos adicionais implementados (sugestão de inclusão):
-- **RF014 – Perfis de acesso:** Admin, exibido como Dono (acesso total); Operador, exibido como Vendedor (vê produtos, registra vendas e desfaz as próprias); e Visualizador, exibido como Consulta (somente leitura, com relatórios).
+- **RF014 – Perfis de acesso:** Admin, exibido como Dono (acesso total); Operador, exibido como Vendedor (vê produtos, registra vendas e desfaz as próprias); e Visualizador, exibido como Consulta (somente leitura, com relatórios). Só o Dono vê custo e margem, nas telas e na API.
 - **RF015 – Conferência de estoque:** o Admin informa o saldo contado e o sistema registra a diferença como ajuste. Hoje existe só na API; nas telas, a correção é feita editando o produto.
-- **RF016 – Relatórios de movimentação:** entradas/saídas por período, mais vendidos, produtos parados, valor do estoque a custo e a preço, margem estimada (com o preço e o custo atuais do cadastro).
+- **RF016 – Relatórios de movimentação:** entradas/saídas por período, mais vendidos, produtos parados, valor do estoque e vendas e margem estimadas (com o preço e o custo do dia da venda). Custo e margem só para o Dono. Perdas contam como saída, não como venda.
 - **RF017 – Auditoria:** registro de quem criou, editou ou excluiu produtos e de ações em usuários (consulta pela API, ainda sem tela).
 - **RF018 – Grade de produto:** variações de tamanho × material, com saldo e estoque mínimo próprios.
 - **RF019 – Venda de balcão:** sacola com várias peças e forma de pagamento (Dinheiro, Pix, Débito ou Crédito), gravada por inteiro ou não gravada.

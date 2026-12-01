@@ -23,7 +23,7 @@ Guia para publicar o Stock Master na **sua própria conta** do Render. O Render 
 - **Variável lida pelo backend: `DATABASE_URL`.** Formato: `postgresql://usuario:senha@host:5432/banco` (também aceita `postgres://`). Sem ela o app não sobe ("Banco nao configurado").
   - Alternativa só para desenvolvimento: `ConnectionStrings__Default` em formato Npgsql (`Host=...;Database=...;Username=...;Password=...`). `DATABASE_URL` tem prioridade.
 - **Banco usado: Supabase Free.** Preencha `DATABASE_URL` com a URL do **Session pooler** (porta 5432). Não use a conexão direta (só IPv6) nem o *Transaction pooler* (porta 6543). Motivos e passo a passo em [`migracao-supabase.md`](migracao-supabase.md).
-- **Outro PostgreSQL** também serve: basta informar a URL dele em `DATABASE_URL`. Fora de localhost o app usa SSL por padrão. O Postgres free do Render foi descartado porque expira 30 dias após a criação e não tem backup.
+- **Outro PostgreSQL** também serve: basta informar a URL dele em `DATABASE_URL`. Fora de localhost o app usa SSL por padrão (no Supabase, conferindo o certificado). O Postgres free do Render foi descartado porque expira 30 dias após a criação e não tem backup.
 - **Ao subir:** o app aplica as **migrations automaticamente** (cria/atualiza as tabelas). O **seed (dados de demonstração) fica desligado** em produção (`Seed__Enabled=false`); o banco começa vazio. O primeiro Admin é criado a partir dos segredos abaixo.
 
 ## 4. Segredos
@@ -36,7 +36,7 @@ Preencha no Blueprint (ou depois em *Site → Environment*). Nunca coloque estes
 | `Email__ResendApiKey` / `Email__From` / `App__PublicBaseUrl` | convite por e-mail (Resend). Sem elas o Admin vê o código na tela. Pendente: domínio verificado |
 | `Auth__AdminSenha` | senha do primeiro Admin (mín. 8, não pode ser comum). Só é lida na criação; pode remover depois |
 | `Auth__CodeHmacKey` | chave base64 de 32 bytes (protege os códigos de ativação). Sem ela, criar usuário dá `503 service_misconfigured` |
-| `Auth__KeyEncryptionKey` | chave base64 de 32 bytes (cifra as chaves de sessão no banco). Sem ela o app avisa com erro no log |
+| `Auth__KeyEncryptionKey` | chave base64 de 32 bytes (cifra as chaves de sessão no banco). Em produção o app **não sobe** sem ela (no Render, a versão anterior continua no ar) |
 
 Gerar uma chave base64 de 32 bytes (rode **duas vezes**, uma para cada chave, valores diferentes):
 

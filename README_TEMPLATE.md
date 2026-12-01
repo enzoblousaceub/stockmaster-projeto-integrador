@@ -1,6 +1,6 @@
-# Project Name
+# Stock Master
 
-An AI-powered stock management platform that helps businesses monitor, organize, and optimize inventory operations intelligently. The application uses artificial intelligence to analyze stock movement, predict shortages, automate inventory insights, and improve decision-making in real time. Its main goal is to reduce operational costs, prevent stock issues, and increase efficiency for companies of all sizes. The target audience includes small businesses, warehouses, e-commerce stores, and enterprises that need smarter inventory control and data-driven stock management.
+A stock and sales system for a clothing store, made for phones first. Each product has a grid of sizes and materials with its own stock. Sellers register counter sales; the owner registers arrivals and losses, manages the team, and reads reports with a reorder suggestion per size, based on simple statistics. An AI assistant is planned (see `docs/features-ia.md`) but not built.
 
 ---
 
