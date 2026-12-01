@@ -68,6 +68,7 @@ namespace backend.Services
             product.Quantity += delta;
             product.UpdatedAt = DateTime.UtcNow;
             var movement = NewMovement(product, variant, type, delta, reason, occurredAt, actor);
+            if (movement.IsSale) FreezePrice(movement, product);
             _db.StockMovements.Add(movement);
             await _db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
@@ -127,8 +128,9 @@ namespace backend.Services
                 v.Quantity -= qty;
                 p.Quantity -= qty;
                 p.UpdatedAt = now;
-                var m = NewMovement(p, v, MovementTypes.Out, -qty, "Venda", now, actor);
+                var m = NewMovement(p, v, MovementTypes.Out, -qty, MovementTypes.SaleReason, now, actor);
                 m.Sale = sale;
+                FreezePrice(m, p);
                 m.PaymentMethod = paymentMethod;
                 _db.StockMovements.Add(m);
             }
@@ -188,6 +190,39 @@ namespace backend.Services
             await _db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return new SaleResult(SaleOutcome.Ok, sale);
+        }
+
+        /// <summary>
+        /// Exclui o produto. O saldo de cada variacao sai antes como Ajuste "Produto excluido", para o historico nao ficar
+        /// com pecas que ja nao existem. Devolve o produto excluido, ou nulo se nao existir.
+        /// </summary>
+        public async Task<Product?> DeleteProductAsync(int productId, string? actor, CancellationToken ct)
+        {
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            var (product, variants) = await LockProductAsync(productId, ct);
+            if (product is null) return null;
+
+            var now = DateTime.UtcNow;
+            foreach (var v in variants.Where(v => v.Quantity != 0))
+            {
+                var removed = -v.Quantity;
+                v.Quantity = 0;
+                product.Quantity += removed;
+                _db.StockMovements.Add(NewMovement(product, v, MovementTypes.Adjust, removed, "Produto excluido", now, actor));
+            }
+            await _db.SaveChangesAsync(ct);
+            // o historico continua: a movimentacao guarda os nomes e perde so a ligacao com o produto
+            _db.Products.Remove(product);
+            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return product;
+        }
+
+        /// <summary>Guarda na venda o preco e o custo do momento.</summary>
+        private static void FreezePrice(StockMovement movement, Product product)
+        {
+            movement.UnitPrice = product.Price;
+            movement.UnitCost = product.Cost;
         }
 
         /// <summary>Movimentacao para produto/variacao ja rastreados (cadastro/edicao); quem chama faz o SaveChanges.</summary>

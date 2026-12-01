@@ -182,8 +182,9 @@ public class MovementsTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NoContent, (await _admin.DeleteAsync($"/api/products/{p.Id}")).StatusCode);
 
         var all = await _admin.GetFromJsonAsync<List<MovementResponse>>("/api/movements?limit=500");
-        var kept = Assert.Single(all!, m => m.ProductName == name);
-        Assert.Null(kept.ProductId);
+        var kept = all!.Where(m => m.ProductName == name).ToList();
+        Assert.Equal(new[] { "Ajuste", "Entrada" }, kept.Select(m => m.Type).OrderBy(t => t));   // saldo sai como ajuste
+        Assert.All(kept, m => Assert.Null(m.ProductId));
     }
 
     [Fact]

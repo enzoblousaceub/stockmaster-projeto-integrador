@@ -29,6 +29,21 @@ namespace backend.Controllers
 
         private string? Actor => User.Identity?.Name;
 
+        /// <summary>O custo e so do Dono: as respostas para os outros perfis nao o incluem.</summary>
+        private bool SeesCost => User.IsInRole(Roles.Admin);
+
+        private ProductDto ToDto(Product p) => ProductDto.From(p, SeesCost);
+
+        private ObjectResult Fail(int status, string code, string title, string detail)
+        {
+            var pd = ProblemDetailsFactory.CreateProblemDetails(HttpContext, status, title, detail: detail);
+            pd.Extensions["code"] = code;
+            return new ObjectResult(pd) { StatusCode = status, ContentTypes = { "application/problem+json" } };
+        }
+
+        private ObjectResult ProductNotFound(int id) =>
+            Fail(404, "not_found", "Produto nao encontrado", $"Produto {id} nao encontrado.");
+
         /// <summary>Identificacao curta do produto para a auditoria (mesmo codigo exibido no front, RF002).</summary>
         private static string Label(Product p) => $"#{p.Id:D4} {p.Name}";
 
@@ -38,7 +53,7 @@ namespace backend.Controllers
 
         // GET: api/products
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Product>>> GetProducts([FromQuery, MaxLength(Limits.MaxQueryLength)] string? search, [FromQuery, MaxLength(Limits.MaxQueryLength)] string? category)
+        public async Task<ActionResult<IEnumerable<ProductDto>>> GetProducts([FromQuery, MaxLength(Limits.MaxQueryLength)] string? search, [FromQuery, MaxLength(Limits.MaxQueryLength)] string? category)
         {
             var query = WithVariants().AsNoTracking();
 
@@ -56,7 +71,7 @@ namespace backend.Controllers
                 query = query.Where(p => EF.Functions.ILike(p.Category, EscapeLike(category.Trim()), "\\"));
             }
 
-            return await query.OrderByDescending(p => p.UpdatedAt).ToListAsync();
+            return Ok((await query.OrderByDescending(p => p.UpdatedAt).ToListAsync()).Select(ToDto));
         }
 
         // Escapa curingas do LIKE (% _ \) para que a busca seja literal
@@ -65,7 +80,7 @@ namespace backend.Controllers
 
         // GET: api/products/stats  (alertas contados por variacao: "40 Jeans acabando" e um alerta)
         [HttpGet("stats")]
-        public async Task<ActionResult<object>> GetStats()
+        public async Task<IActionResult> GetStats()
         {
             var products = await _context.Products.AsNoTracking().ToListAsync();
             var variants = await _context.ProductVariants.AsNoTracking().ToListAsync();
@@ -77,16 +92,17 @@ namespace backend.Controllers
             var outOfStockCount = variants.Count(v => v.Quantity == 0);
             var categories = products.Select(p => p.Category).Distinct().Count();
 
-            return Ok(new
+            var stats = new Dictionary<string, object>
             {
-                totalProducts,
-                totalItems,
-                totalValue,
-                totalCost,
-                lowStockCount,
-                outOfStockCount,
-                categories
-            });
+                ["totalProducts"] = totalProducts,
+                ["totalItems"] = totalItems,
+                ["totalValue"] = totalValue,
+                ["lowStockCount"] = lowStockCount,
+                ["outOfStockCount"] = outOfStockCount,
+                ["categories"] = categories
+            };
+            if (SeesCost) stats["totalCost"] = totalCost;
+            return Ok(stats);
         }
 
         /// <summary>Variação cujo saldo mudou entre abrir e salvar a edição.</summary>
@@ -124,16 +140,16 @@ namespace backend.Controllers
 
         // GET: api/products/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Product>> GetProduct(int id)
+        public async Task<ActionResult<ProductDto>> GetProduct(int id)
         {
             var product = await WithVariants().AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
 
             if (product == null)
             {
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "Product not found", detail: $"Product with ID {id} not found.");
+                return ProductNotFound(id);
             }
 
-            return product;
+            return ToDto(product);
         }
 
         /// <summary>Grade enviada, ou a variacao unica de compatibilidade (Quantity/MinStock) quando nao vier.</summary>
@@ -155,7 +171,7 @@ namespace backend.Controllers
         // POST: api/products
         [Authorize(Policy = AuthSetup.AdminPolicy)]
         [HttpPost]
-        public async Task<ActionResult<Product>> CreateProduct(CreateProductDto dto)
+        public async Task<ActionResult<ProductDto>> CreateProduct(CreateProductDto dto)
         {
             var grid = GridOf(dto.Variants, dto.Quantity, dto.MinStock);
             var errors = VariantRules.Validate(grid);
@@ -196,7 +212,7 @@ namespace backend.Controllers
             await _context.SaveChangesAsync();
             await _audit.LogAsync("produto_criado", "ok", Actor, null, Label(product));
 
-            return CreatedAtAction(nameof(GetProduct), new { id = product.Id }, product);
+            return CreatedAtAction(nameof(GetProduct), new { id = product.Id }, ToDto(product));
         }
 
         // PUT: api/products/5
@@ -209,7 +225,7 @@ namespace backend.Controllers
 
             if (product == null)
             {
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "Product not found", detail: $"Product with ID {id} not found.");
+                return ProductNotFound(id);
             }
 
             List<VariantInputDto> grid;
@@ -302,47 +318,42 @@ namespace backend.Controllers
             await tx.CommitAsync(ct);
             await _audit.LogAsync("produto_editado", "ok", Actor, null, Label(product));
 
-            product.Variants = product.Variants.OrderBy(v => v.SortOrder).ThenBy(v => v.Id).ToList();
-            return Ok(product);
+            return Ok(ToDto(product));
         }
 
         // PATCH: api/products/5/quantity  {"delta": -1, "variantId": 12}
         // Ajuste rapido (botoes +/-): registrado como movimentacao do tipo Ajuste. Atomico (linhas travadas na transacao).
         [Authorize(Policy = AuthSetup.AdminPolicy)]
         [HttpPatch("{id}/quantity")]
-        public async Task<ActionResult<Product>> AdjustQuantity(int id, AdjustQuantityDto dto, CancellationToken ct)
+        public async Task<ActionResult<ProductDto>> AdjustQuantity(int id, AdjustQuantityDto dto, CancellationToken ct)
         {
             var result = await _stock.ApplyDeltaAsync(id, dto.VariantId, MovementTypes.Adjust, dto.Delta, "Ajuste rapido",
                 DateTime.UtcNow, Actor, ct);
 
             return result.Outcome switch
             {
-                StockOutcome.NotFound => Problem(statusCode: StatusCodes.Status404NotFound, title: "Product not found",
-                    detail: $"Product with ID {id} not found."),
-                StockOutcome.OutOfRange => Problem(statusCode: StatusCodes.Status409Conflict, title: "Invalid stock quantity",
-                    detail: $"Quantity must stay between 0 and {Limits.MaxValue}."),
+                StockOutcome.NotFound => ProductNotFound(id),
+                StockOutcome.OutOfRange => Fail(409, "quantity_out_of_range", "Quantidade invalida",
+                    $"O saldo deve ficar entre 0 e {Limits.MaxValue}."),
                 StockOutcome.VariantRequired or StockOutcome.VariantNotFound => VariantErrors(new Dictionary<string, string>
                     { ["variantId"] = result.Outcome == StockOutcome.VariantRequired ? "Escolha o tamanho/material." : "Variacao nao pertence a este produto." }),
-                _ => Ok(await WithVariants().AsNoTracking().FirstAsync(p => p.Id == id, ct))
+                _ => Ok(ToDto(await WithVariants().AsNoTracking().FirstAsync(p => p.Id == id, ct)))
             };
         }
 
         // DELETE: api/products/5
         [Authorize(Policy = AuthSetup.AdminPolicy)]
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteProduct(int id)
+        public async Task<IActionResult> DeleteProduct(int id, CancellationToken ct)
         {
-            var product = await _context.Products.FindAsync(id);
+            var product = await _stock.DeleteProductAsync(id, Actor, ct);
 
             if (product == null)
             {
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "Product not found", detail: $"Product with ID {id} not found.");
+                return ProductNotFound(id);
             }
 
-            var label = Label(product);
-            _context.Products.Remove(product);
-            await _context.SaveChangesAsync();
-            await _audit.LogAsync("produto_excluido", "ok", Actor, null, label);
+            await _audit.LogAsync("produto_excluido", "ok", Actor, null, Label(product));
 
             return NoContent();
         }
@@ -354,7 +365,7 @@ namespace backend.Controllers
         {
             var image = await _context.ProductImages.AsNoTracking().FirstOrDefaultAsync(i => i.ProductId == id, ct);
             if (image is null)
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "Image not found", detail: $"Product {id} has no image.");
+                return Fail(404, "not_found", "Imagem nao encontrada", $"O produto {id} nao tem imagem.");
 
             Response.Headers.CacheControl = "private, max-age=86400";
             Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -366,11 +377,11 @@ namespace backend.Controllers
         [HttpPut("{id}/image")]
         [RequestSizeLimit(MaxImageBytes + 64 * 1024)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxImageBytes + 64 * 1024)]
-        public async Task<ActionResult<Product>> PutImage(int id, IFormFile? file, CancellationToken ct)
+        public async Task<ActionResult<ProductDto>> PutImage(int id, IFormFile? file, CancellationToken ct)
         {
             var product = await _context.Products.FindAsync(new object[] { id }, ct);
             if (product == null)
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "Product not found", detail: $"Product with ID {id} not found.");
+                return ProductNotFound(id);
 
             if (file is null || file.Length == 0)
                 return FileError("Envie uma imagem.");
@@ -392,7 +403,7 @@ namespace backend.Controllers
             product.UpdatedAt = product.ImageUpdatedAt.Value;
             await _context.SaveChangesAsync(ct);
             await _audit.LogAsync("produto_imagem", "ok", Actor, null, Label(product));
-            return Ok(product);
+            return Ok(ToDto(product));
         }
 
         /// <summary>400 no mesmo formato da validacao automatica (ProblemDetails com code "validation_error").</summary>
@@ -411,7 +422,7 @@ namespace backend.Controllers
         {
             var product = await _context.Products.FindAsync(new object[] { id }, ct);
             if (product == null)
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "Product not found", detail: $"Product with ID {id} not found.");
+                return ProductNotFound(id);
 
             var image = await _context.ProductImages.FirstOrDefaultAsync(i => i.ProductId == id, ct);
             if (image is not null) _context.ProductImages.Remove(image);

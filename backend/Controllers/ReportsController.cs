@@ -21,7 +21,7 @@ namespace backend.Controllers
             if (days < 7 || days > 365)
                 return Fail(400, "validation_error", "Dados invalidos",
                     errors: new Dictionary<string, string> { ["days"] = "O periodo deve ter entre 7 e 365 dias." });
-            return Ok(await _forecast.SummaryAsync(days, ct));
+            return Ok(await _forecast.SummaryAsync(days, includeCost: User.IsInRole(Models.Roles.Admin), ct));
         }
     }
 }

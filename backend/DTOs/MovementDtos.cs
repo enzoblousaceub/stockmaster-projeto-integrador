@@ -36,7 +36,7 @@ namespace backend.DTOs
     }
 
     /// <summary>Resposta do registro: a movimentacao e o produto (com a grade) ja atualizado.</summary>
-    public record MovementResultDto(MovementDto Movement, Product Product);
+    public record MovementResultDto(MovementDto Movement, ProductDto Product);
 
     public class SaleItemInputDto
     {
@@ -57,6 +57,9 @@ namespace backend.DTOs
     }
 
     public record SaleItemDto(int? ProductId, string ProductName, int? VariantId, string? VariantLabel, int Quantity);
+
+    /// <summary>Resumo do dia (sem as desfeitas): totais do dia inteiro e as vendas mais recentes.</summary>
+    public record TodaySalesDto(DateOnly Date, int Count, int Pieces, IReadOnlyList<SaleDto> Latest);
 
     public record SaleDto(long Id, string PaymentMethod, DateTime CreatedAt, string? CreatedBy, DateTime? UndoneAt,
         string? UndoneBy, DateTime UndoDeadline, bool CanUndo, int TotalItems, IReadOnlyList<SaleItemDto> Items)

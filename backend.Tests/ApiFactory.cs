@@ -21,7 +21,8 @@ public static class SharedPostgres
         var external = Environment.GetEnvironmentVariable("TEST_POSTGRES");
         if (!string.IsNullOrWhiteSpace(external)) return external;
 
-        var container = new PostgreSqlBuilder().WithImage("postgres:17").Build();
+        var container = new PostgreSqlBuilder().WithImage("postgres:17")
+            .WithCommand("-c", "max_connections=300").Build();   // varios bancos de teste em paralelo, um pool cada
         await container.StartAsync();
         return container.GetConnectionString();
     });
@@ -93,6 +94,14 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<backend.Security.IEmailSender>(Email);
             ConfigureDatabase(services, _connectionString);
         });
+    }
+
+    /// <summary>Fecha as conexoes ociosas deste banco: sem isso os pools de todos os testes somam e estouram o servidor.</summary>
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+            using (var c = new NpgsqlConnection(_connectionString)) NpgsqlConnection.ClearPool(c);
     }
 
     /// <summary>Registra o AppDbContext usado nos testes (padrao: Npgsql no banco isolado).</summary>

@@ -22,11 +22,13 @@ namespace backend.Controllers
 
         private readonly AppDbContext _db;
         private readonly StockService _stock;
+        private readonly TimeSpan _offset;
 
-        public SalesController(AppDbContext db, StockService stock)
+        public SalesController(AppDbContext db, StockService stock, IConfiguration config)
         {
             _db = db;
             _stock = stock;
+            _offset = LocalTime.Offset(config);
         }
 
         private bool IsAdmin => User.IsInRole(Roles.Admin);
@@ -75,7 +77,7 @@ namespace backend.Controllers
                 SaleOutcome.NotFound or SaleOutcome.NotOwner => Fail(404, "not_found", "Venda nao encontrada", $"Venda {id} nao encontrada."),
                 SaleOutcome.AlreadyUndone => Fail(409, "already_undone", "Venda ja desfeita", "Esta venda ja foi desfeita."),
                 SaleOutcome.UndoExpired => Fail(409, "undo_expired", "Prazo encerrado",
-                    $"So da para desfazer ate {(int)Sale.UndoWindow.TotalMinutes} minutos depois da venda. Peca ao administrador para corrigir o estoque."),
+                    $"So da para desfazer ate {(int)Sale.UndoWindow.TotalMinutes} minutos depois da venda. Peca ao Dono para corrigir o estoque."),
                 SaleOutcome.OutOfRange => Fail(409, "quantity_out_of_range", "Quantidade invalida",
                     $"O saldo deve ficar entre 0 e {Limits.MaxValue}."),
                 _ => Ok(await LoadAsync(id, ct))
@@ -96,6 +98,27 @@ namespace backend.Controllers
                 .ToListAsync(ct)).ToLookup(m => m.SaleId!.Value);
             var now = DateTime.UtcNow;
             return Ok(sales.Select(s => SaleDto.From(s, outs[s.Id], now)));
+        }
+
+        // GET: api/sales/today  (totais do dia inteiro, sem as desfeitas, e as ultimas vendas; o Operador ve so as proprias)
+        [HttpGet("today")]
+        public async Task<IActionResult> Today(CancellationToken ct)
+        {
+            const int latest = 4;
+            var now = DateTime.UtcNow;
+            var start = LocalTime.DayStartUtc(now, _offset);
+            var query = _db.Sales.AsNoTracking().Where(s => s.UndoneAt == null && s.CreatedAt >= start);
+            if (!IsAdmin) { var me = ActorName; query = query.Where(s => s.CreatedBy == me); }
+
+            var count = await query.CountAsync(ct);
+            var pieces = -await query.SelectMany(s => s.Movements).Where(m => m.Type == MovementTypes.Out).SumAsync(m => m.Delta, ct);
+            var sales = await query.OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).Take(latest).ToListAsync(ct);
+            var ids = sales.Select(s => s.Id).ToArray();
+            var outs = (await _db.StockMovements.AsNoTracking()
+                .Where(m => m.SaleId != null && ids.Contains(m.SaleId.Value) && m.Type == MovementTypes.Out)
+                .ToListAsync(ct)).ToLookup(m => m.SaleId!.Value);
+            return Ok(new TodaySalesDto(LocalTime.Day(now, _offset), count, pieces,
+                sales.Select(s => SaleDto.From(s, outs[s.Id], now)).ToList()));
         }
 
         // GET: api/sales/7

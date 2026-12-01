@@ -42,21 +42,49 @@ public class ReportsTests : IClassFixture<ApiFactory>
 /// <summary>Regras da previsao (sem banco).</summary>
 public class ForecastRulesTests
 {
+    /// <summary>Produto de tamanho unico.</summary>
+    private static Product One(string name, int quantity, int minStock, DateTime createdAt) => new()
+    {
+        Id = 1, Name = name, Category = "C", Quantity = quantity, MinStock = minStock, CreatedAt = createdAt,
+        Variants = { new ProductVariant { Id = 1, ProductId = 1, Quantity = quantity, MinStock = minStock } }
+    };
+
+    [Fact]
+    public void Forecast_DecidesBySize_NotByProductTotal()
+    {
+        var now = DateTime.UtcNow;
+        var p = new Product
+        {
+            Id = 1, Name = "Grade", Category = "C", Quantity = 100, MinStock = 4, CreatedAt = now.AddDays(-60),
+            Variants =
+            {
+                new ProductVariant { Id = 1, Size = "38", Quantity = 2, MinStock = 1, SortOrder = 0 },
+                new ProductVariant { Id = 2, Size = "40", Quantity = 98, MinStock = 3, SortOrder = 1 }
+            }
+        };
+        // o 38 vende 30 em 30 dias (1/dia): acaba em 2 dias; alvo 30 + 1 - 2 = 29. O 40 nao vende e sobra.
+        var f = ForecastService.Forecast(p, new Dictionary<int, int> { [1] = 30 }, soldQty: 30, inQty: 0, days: 30, now);
+        Assert.True(f.NeedsReorder);
+        Assert.Equal(29, f.SuggestedReorder);
+        Assert.Equal(new[] { true, false }, f.Sizes.Select(s => s.NeedsReorder));
+        Assert.Equal(2, f.Sizes[0].DaysToStockout);
+    }
+
     [Fact]
     public void Forecast_UsesAverageDailyConsumption()
     {
         var now = DateTime.UtcNow;
-        var p = new Product { Id = 1, Name = "X", Category = "C", Quantity = 20, MinStock = 5, CreatedAt = now.AddDays(-60) };
+        var p = One("X", 20, 5, now.AddDays(-60));
 
-        // 60 saidas em 30 dias = 2/dia -> acaba em 10 dias; alvo = 2*30 + 5 = 65 -> sugere 45
-        var f = ForecastService.Forecast(p, outQty: 60, inQty: 0, days: 30, now);
-        Assert.Equal(2, f.AvgDailyOut);
+        // 60 vendas em 30 dias = 2/dia -> acaba em 10 dias; alvo = 2*30 + 5 = 65 -> sugere 45
+        var f = ForecastService.Forecast(p, new Dictionary<int, int> { [1] = 60 }, soldQty: 60, inQty: 0, days: 30, now);
+        Assert.Equal(2, f.AvgDailySold);
         Assert.Equal(10, f.DaysToStockout);
         Assert.True(f.NeedsReorder);
         Assert.Equal(45, f.SuggestedReorder);
 
         // sem consumo e acima do minimo: sem ruptura prevista nem sugestao
-        var idle = ForecastService.Forecast(p, 0, 0, 30, now);
+        var idle = ForecastService.Forecast(p, new Dictionary<int, int>(), 0, 0, 30, now);
         Assert.Null(idle.DaysToStockout);
         Assert.False(idle.NeedsReorder);
         Assert.Equal(0, idle.SuggestedReorder);
@@ -66,9 +94,9 @@ public class ForecastRulesTests
     public void Forecast_NewProduct_DividesOnlyByObservedDays()
     {
         var now = DateTime.UtcNow;
-        var p = new Product { Id = 1, Name = "Novo", Category = "C", Quantity = 30, MinStock = 0, CreatedAt = now.AddDays(-3) };
-        var f = ForecastService.Forecast(p, outQty: 9, inQty: 0, days: 30, now);
-        Assert.InRange(f.AvgDailyOut, 2.9, 3.1);
+        var p = One("Novo", 30, 0, now.AddDays(-3));
+        var f = ForecastService.Forecast(p, new Dictionary<int, int> { [1] = 9 }, soldQty: 9, inQty: 0, days: 30, now);
+        Assert.InRange(f.AvgDailySold, 2.9, 3.1);
         Assert.InRange(f.DaysToStockout!.Value, 9.5, 10.5);
     }
 }

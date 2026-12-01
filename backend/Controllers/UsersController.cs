@@ -226,8 +226,8 @@ namespace backend.Controllers
         private ObjectResult InvalidEmail() => Fail(400, "validation_error", "Dados invalidos",
             errors: new Dictionary<string, string> { ["email"] = "Informe um e-mail valido." });
         private ObjectResult Exists() => Fail(409, "email_exists", "E-mail ja cadastrado");
-        private ObjectResult LastAdmin() => Fail(409, "last_admin", "Ultimo administrador",
-            "A operacao deixaria o sistema sem nenhum Admin ativo.");
+        private ObjectResult LastAdmin() => Fail(409, "last_admin", "Ultimo Dono",
+            "A operacao deixaria o sistema sem nenhum Dono ativo.");
         private ObjectResult Misconfigured() => Fail(503, "service_misconfigured", "Servico indisponivel",
             "Chave de codigos de ativacao nao configurada no servidor.");
         private ObjectResult NotFoundUser(int id) => Fail(404, "not_found", "Usuario nao encontrado", $"Usuario {id} nao encontrado.");
