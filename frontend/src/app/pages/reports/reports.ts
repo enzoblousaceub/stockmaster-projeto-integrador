@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { ProductService } from '../../services/product.service';
-import { MOVEMENT_LABEL, Movement, MovementType, ReportSummary } from '../../models/product.model';
+import { AuthService } from '../../core/auth.service';
+import { MOVEMENT_LABEL, Movement, MovementType, ProductForecast, ReportSummary, SizeForecast, reorderText } from '../../models/product.model';
 
 /** Relatórios de movimentação e previsão de ruptura/reposição (RF010/RF011). */
 @Component({
@@ -16,6 +17,7 @@ import { MOVEMENT_LABEL, Movement, MovementType, ReportSummary } from '../../mod
 })
 export class ReportsComponent {
   private products = inject(ProductService);
+  readonly auth = inject(AuthService);
 
   readonly periods = [7, 30, 90];
   readonly days = signal(30);
@@ -23,12 +25,13 @@ export class ReportsComponent {
   readonly report = signal<ReportSummary | null>(null);
   readonly recent = signal<Movement[]>([]);
   readonly label = MOVEMENT_LABEL;
+  readonly reorderText = reorderText;
 
   /** Itens que precisam de compra, os que acabam antes primeiro. */
   readonly reorder = computed(() => (this.report()?.forecast ?? []).filter((f) => f.needsReorder));
   /** Itens com consumo e sem urgência (para mostrar a previsão de todos). */
-  readonly watch = computed(() => (this.report()?.forecast ?? []).filter((f) => !f.needsReorder && f.avgDailyOut > 0));
-  readonly reorderCost = computed(() => this.reorder().reduce((s, f) => s + f.suggestedReorder * f.cost, 0));
+  readonly watch = computed(() => (this.report()?.forecast ?? []).filter((f) => !f.needsReorder && f.avgDailySold > 0));
+  readonly reorderCost = computed(() => this.reorder().reduce((s, f) => s + f.suggestedReorder * (f.cost ?? 0), 0));
   /** Barras do gráfico diário (altura relativa ao maior valor do período). */
   readonly bars = computed(() => {
     const daily = this.report()?.daily ?? [];
@@ -56,6 +59,20 @@ export class ReportsComponent {
       },
       error: () => this.state.set('error')
     });
+  }
+
+  /** Tamanhos do produto que precisam de compra. */
+  missing(f: ProductForecast): SizeForecast[] {
+    return f.sizes.filter((s) => s.needsReorder);
+  }
+
+  /** Quando o primeiro tamanho acaba: "esgotado", "2 esgotados", "~3 dias" ou "no mínimo". */
+  endsIn(f: ProductForecast): string {
+    const out = f.sizes.filter((s) => s.quantity === 0).length;
+    if (f.quantity === 0) return 'esgotado';
+    if (out > 0) return out === 1 ? '1 esgotado' : `${out} esgotados`;
+    const days = this.missing(f).map((s) => s.daysToStockout).filter((d): d is number => d !== null);
+    return days.length ? `~${Math.round(Math.min(...days))} dias` : 'no mínimo';
   }
 
   chipClass(type: MovementType): string {

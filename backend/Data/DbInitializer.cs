@@ -83,7 +83,8 @@ namespace backend.Data
                 {
                     ProductId = p.Id, ProductName = p.Name, VariantId = v.Id, VariantLabel = v.Label, Type = type,
                     Delta = delta, QuantityAfter = v.Quantity, Reason = reason, OccurredAt = at, CreatedAt = at,
-                    CreatedBy = by, Sale = sale, PaymentMethod = sale?.PaymentMethod
+                    CreatedBy = by, Sale = sale, PaymentMethod = sale?.PaymentMethod,
+                    UnitPrice = sale is null ? null : p.Price, UnitCost = sale is null ? null : p.Cost
                 });
             }
 

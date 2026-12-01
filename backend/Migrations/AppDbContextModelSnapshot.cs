@@ -227,7 +227,10 @@ namespace backend.Migrations
 
                     b.HasIndex("UpdatedAt");
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", t =>
+                        {
+                            t.HasCheckConstraint("CK_Products_Quantity", "\"Quantity\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("backend.Models.ProductImage", b =>
@@ -283,7 +286,10 @@ namespace backend.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductVariants");
+                    b.ToTable("ProductVariants", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductVariants_Quantity", "\"Quantity\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("backend.Models.Sale", b =>
@@ -369,6 +375,12 @@ namespace backend.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<int?>("VariantId")
                         .HasColumnType("integer");

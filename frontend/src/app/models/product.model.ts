@@ -20,8 +20,8 @@ export interface Product {
   /** soma dos saldos das variações */
   quantity: number;
   price: number;
-  /** custo por unidade */
-  cost: number;
+  /** custo por unidade; a API só envia ao Dono */
+  cost?: number;
   /** soma dos mínimos das variações */
   minStock: number;
   variants: Variant[];
@@ -57,7 +57,8 @@ export interface DashboardStats {
   totalProducts: number;
   totalItems: number;
   totalValue: number;
-  totalCost: number;
+  /** só o Dono recebe */
+  totalCost?: number;
   lowStockCount: number;
   outOfStockCount: number;
   categories: number;
@@ -97,6 +98,19 @@ export interface MovementResult {
   product: Product;
 }
 
+/** Previsão de um tamanho: a reposição é decidida tamanho a tamanho. */
+export interface SizeForecast {
+  variantId: number;
+  label: string;
+  quantity: number;
+  minStock: number;
+  soldQuantity: number;
+  avgDailySold: number;
+  daysToStockout: number | null;
+  suggestedReorder: number;
+  needsReorder: boolean;
+}
+
 export interface ProductForecast {
   productId: number;
   name: string;
@@ -104,42 +118,46 @@ export interface ProductForecast {
   quantity: number;
   minStock: number;
   price: number;
-  cost: number;
-  outQuantity: number;
+  /** só o Dono recebe */
+  cost?: number;
+  soldQuantity: number;
   inQuantity: number;
-  avgDailyOut: number;
+  avgDailySold: number;
   daysToStockout: number | null;
   stockoutDate: string | null;
+  /** soma das sugestões dos tamanhos */
   suggestedReorder: number;
   needsReorder: boolean;
+  sizes: SizeForecast[];
 }
 
+/** Custo e margem só vêm para o Dono. */
 export interface ReportSummary {
   days: number;
   from: string;
   to: string;
   inQuantity: number;
+  /** todas as saídas: vendas, perdas, uso interno... */
   outQuantity: number;
+  /** só as vendas */
+  soldQuantity: number;
+  /** peças vendidas sem preço gravado e de produto já excluído: fora da receita */
+  soldWithoutPrice: number;
   adjustments: number;
   movementCount: number;
-  stockAtCost: number;
   stockAtPrice: number;
-  potentialMargin: number;
   revenueEstimate: number;
-  marginEstimate: number;
+  stockAtCost?: number;
+  potentialMargin?: number;
+  marginEstimate?: number;
   daily: { date: string; in: number; out: number }[];
   forecast: ProductForecast[];
-  topSellers: { productId: number; name: string; category: string; outQuantity: number; revenue: number; margin: number }[];
-  stale: { productId: number; name: string; category: string; quantity: number; valueAtCost: number; lastOutAt: string | null }[];
+  topSellers: { productId: number; name: string; category: string; soldQuantity: number; revenue: number; margin?: number }[];
+  stale: { productId: number; name: string; category: string; quantity: number; valueAtPrice: number; valueAtCost?: number; lastSoldAt: string | null }[];
 }
 
 /** Rótulo exibido para o tipo (a API usa "Saida" sem acento). */
 export const MOVEMENT_LABEL: Record<MovementType, string> = { Entrada: 'Entrada', Saida: 'Saída', Ajuste: 'Ajuste' };
-
-/** Código curto do produto (RF002), o mesmo da auditoria. */
-export function productCode(id: number): string {
-  return '#' + String(id).padStart(4, '0');
-}
 
 /** URL da imagem com versão (o navegador pode guardar em cache até a próxima troca). */
 export function productImageUrl(p: Pick<Product, 'id' | 'imageUpdatedAt'>): string | null {
@@ -168,6 +186,15 @@ export function isSingle(p: Pick<Product, 'variants'>): boolean {
 /** "40, Jeans" para leitura (o rótulo da API usa ponto médio). */
 export function variantText(label: string | null | undefined): string {
   return (label ?? '').replace(' · ', ', ');
+}
+
+/** Quanto comprar de cada tamanho: "40: 3; 42: 1" (vazio em tamanho único; o material só aparece se houver mais de um). */
+export function reorderText(f: ProductForecast): string {
+  if (f.sizes.length === 1) return '';
+  const material = (label: string) => label.split(' · ')[1] ?? '';
+  const oneMaterial = new Set(f.sizes.map((s) => material(s.label))).size === 1;
+  return f.sizes.filter((s) => s.needsReorder)
+    .map((s) => `${oneMaterial ? s.label.split(' · ')[0] : s.label.replace(' · ', ' ')}: ${s.suggestedReorder}`).join('; ');
 }
 
 /** Duas letras para o quadrado sem foto. */
@@ -220,6 +247,14 @@ export interface Sale {
   canUndo: boolean;
   totalItems: number;
   items: SaleItem[];
+}
+
+/** Vendas de hoje, sem as desfeitas: totais do dia inteiro e as mais recentes. */
+export interface TodaySales {
+  date: string;
+  count: number;
+  pieces: number;
+  latest: Sale[];
 }
 
 export interface NewSale {

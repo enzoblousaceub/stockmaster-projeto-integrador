@@ -4,10 +4,12 @@ namespace backend.Models
     {
         /// <summary>Entrada de mercadoria (compra, devolucao de cliente, estoque inicial...).</summary>
         public const string In = "Entrada";
-        /// <summary>Saida de mercadoria (venda, perda, uso interno...). Conta como consumo na previsao.</summary>
+        /// <summary>Saida de mercadoria (venda, perda, uso interno...). So a venda conta como consumo na previsao.</summary>
         public const string Out = "Saida";
         /// <summary>Correcao de saldo (conferencia/inventario, edicao do produto). Nao conta como consumo.</summary>
         public const string Adjust = "Ajuste";
+        /// <summary>Motivo das saidas de venda.</summary>
+        public const string SaleReason = "Venda";
     }
 
     /// <summary>Historico de movimentacoes de estoque (RF006/RF007). Nunca e editado nem apagado pela API.</summary>
@@ -45,6 +47,15 @@ namespace backend.Models
         public int QuantityAfter { get; set; }
 
         public string? Reason { get; set; }
+
+        /// <summary>Preco e custo unitarios no momento da venda (nulos nas outras movimentacoes e nas vendas antigas).
+        /// Usados so nos relatorios: mudar o cadastro nao muda a receita das vendas passadas.</summary>
+        public decimal? UnitPrice { get; set; }
+        public decimal? UnitCost { get; set; }
+
+        /// <summary>Saida por venda (do balcao ou registrada com o motivo "Venda"); perda e uso interno nao sao venda.</summary>
+        public bool IsSale => Type == MovementTypes.Out
+            && (SaleId is not null || Sale is not null || string.Equals(Reason, MovementTypes.SaleReason, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Data do fato (informada pelo usuario na entrada/saida; padrao: agora).</summary>
         public DateTime OccurredAt { get; set; } = DateTime.UtcNow;

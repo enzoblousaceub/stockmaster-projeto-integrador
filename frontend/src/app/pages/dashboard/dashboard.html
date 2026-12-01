@@ -49,16 +49,20 @@
             <h2 class="section-title" id="today-title">Hoje</h2>
             <div class="today">
               <p class="today-line">
-                @if (todaySales().length === 0) {
-                  Nenhuma venda ainda hoje.
+                @if (todaySales(); as t) {
+                  @if (t.count === 0) {
+                    Nenhuma venda ainda hoje.
+                  } @else {
+                    <b class="num">{{ t.count }}</b> {{ t.count === 1 ? 'venda' : 'vendas' }},
+                    <b class="num">{{ t.pieces }}</b> {{ t.pieces === 1 ? 'peça vendida' : 'peças vendidas' }}
+                  }
                 } @else {
-                  <b class="num">{{ todaySales().length }}</b> {{ todaySales().length === 1 ? 'venda' : 'vendas' }},
-                  <b class="num">{{ todayPieces() }}</b> {{ todayPieces() === 1 ? 'peça vendida' : 'peças vendidas' }}
+                  Não deu para carregar as vendas de hoje.
                 }
               </p>
-              @if (todaySales().length) {
+              @if (todaySales()?.latest?.length) {
                 <ul class="list">
-                  @for (s of todaySales().slice(0, 4); track s.id) {
+                  @for (s of todaySales()!.latest; track s.id) {
                     <li class="list-row">
                       <span class="time num">{{ s.createdAt | date: 'HH:mm' }}</span>
                       <div class="grow">
@@ -126,7 +130,7 @@
                 <span class="kpi-value">{{ s.totalValue | currency: 'BRL' : 'symbol' : '1.0-0' : 'pt-BR' }}</span>
                 <span class="kpi-sub">se vender tudo</span>
               </div>
-              @if (auth.isAdmin()) {
+              @if (auth.seesCost()) {
                 <div class="kpi">
                   <span class="kpi-label">Custo pago</span>
                   <span class="kpi-value">{{ s.totalCost | currency: 'BRL' : 'symbol' : '1.0-0' : 'pt-BR' }}</span>

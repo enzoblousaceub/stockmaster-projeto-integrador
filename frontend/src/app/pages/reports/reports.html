@@ -26,10 +26,18 @@
       @if (report(); as r) {
         <section class="kpis" aria-label="Indicadores do período">
           <div class="kpi"><span class="kpi-label">Entradas</span><span class="kpi-value num pos">+{{ r.inQuantity | number }}</span><span class="kpi-sub">unidades em {{ r.days }} dias</span></div>
-          <div class="kpi"><span class="kpi-label">Saídas</span><span class="kpi-value num neg">−{{ r.outQuantity | number }}</span><span class="kpi-sub">{{ r.revenueEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }} em vendas estimadas</span></div>
-          <div class="kpi"><span class="kpi-label">Margem estimada</span><span class="kpi-value num">{{ r.marginEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">preço − custo das saídas</span></div>
-          <div class="kpi"><span class="kpi-label">Estoque a custo</span><span class="kpi-value num">{{ r.stockAtCost | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">{{ r.stockAtPrice | currency: 'BRL' : 'symbol' : '1.0-0' }} a preço de venda</span></div>
+          <div class="kpi"><span class="kpi-label">Saídas</span><span class="kpi-value num neg">−{{ r.outQuantity | number }}</span><span class="kpi-sub">{{ r.soldQuantity | number }} em vendas, {{ r.outQuantity - r.soldQuantity | number }} por outros motivos</span></div>
+          <div class="kpi"><span class="kpi-label">Vendas estimadas</span><span class="kpi-value num">{{ r.revenueEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">pelo preço do dia da venda</span></div>
+          @if (auth.seesCost()) {
+            <div class="kpi"><span class="kpi-label">Margem estimada</span><span class="kpi-value num">{{ r.marginEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">preço − custo das vendas</span></div>
+            <div class="kpi"><span class="kpi-label">Estoque a custo</span><span class="kpi-value num">{{ r.stockAtCost | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">{{ r.stockAtPrice | currency: 'BRL' : 'symbol' : '1.0-0' }} a preço de venda</span></div>
+          } @else {
+            <div class="kpi"><span class="kpi-label">Estoque</span><span class="kpi-value num">{{ r.stockAtPrice | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">a preço de venda</span></div>
+          }
         </section>
+        @if (r.soldWithoutPrice > 0) {
+          <p class="hint">{{ r.soldWithoutPrice | number }} {{ r.soldWithoutPrice === 1 ? 'peça vendida ficou' : 'peças vendidas ficaram' }} fora das vendas estimadas: são vendas antigas, sem preço gravado, de produtos já excluídos.</p>
+        }
 
         <section class="panel chart-panel" aria-labelledby="chart-title">
           <h2 id="chart-title"><mat-icon aria-hidden="true">bar_chart</mat-icon>Entradas e saídas por dia</h2>
@@ -47,42 +55,42 @@
 
         <section class="panel" aria-labelledby="reorder-title">
           <h2 id="reorder-title"><mat-icon aria-hidden="true">shopping_cart</mat-icon>Reposição sugerida</h2>
-          <p class="hint">Produtos abaixo do mínimo ou que acabam em até 14 dias no ritmo atual. Sugestão = consumo de 30 dias + estoque mínimo − saldo.</p>
+          <p class="hint">Tamanhos esgotados, no mínimo ou que acabam em até 14 dias no ritmo atual. Sugestão de cada tamanho = vendas de 30 dias + estoque mínimo − saldo (ao menos 1).</p>
           @if (reorder().length === 0) {
             <p class="empty">Nenhum produto precisa de reposição agora.</p>
           } @else {
             <div class="tbl-wrap">
               <table class="tbl">
                 <caption class="sr-only">Reposição sugerida</caption>
-                <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Saldo</th><th scope="col" class="r hide-sm">Consumo/dia</th><th scope="col" class="r">Acaba em</th><th scope="col" class="r">Comprar</th><th scope="col" class="r hide-sm">Custo est.</th></tr></thead>
+                <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Saldo</th><th scope="col" class="r hide-sm">Vendas/dia</th><th scope="col" class="r">Acaba em</th><th scope="col" class="r">Comprar</th>@if (auth.seesCost()) { <th scope="col" class="r hide-sm">Custo est.</th> }</tr></thead>
                 <tbody>
                   @for (f of reorder(); track f.productId) {
                     <tr>
-                      <td><a [routerLink]="['/products', f.productId]">{{ f.name }}</a><div class="muted small">{{ f.category }}</div></td>
+                      <td><a [routerLink]="['/products', f.productId]">{{ f.name }}</a><div class="muted small">{{ reorderText(f) || f.category }}</div></td>
                       <td class="r num" [class.neg]="f.quantity === 0">{{ f.quantity | number }}</td>
-                      <td class="r num hide-sm">{{ f.avgDailyOut | number: '1.0-2' }}</td>
-                      <td class="r num">{{ f.quantity === 0 ? 'esgotado' : f.daysToStockout === null ? '—' : '~' + (f.daysToStockout | number: '1.0-0') + ' dias' }}</td>
+                      <td class="r num hide-sm">{{ f.avgDailySold | number: '1.0-2' }}</td>
+                      <td class="r num">{{ endsIn(f) }}</td>
                       <td class="r num"><b>{{ f.suggestedReorder | number }}</b></td>
-                      <td class="r num hide-sm">{{ f.suggestedReorder * f.cost | currency: 'BRL' : 'symbol' : '1.2-2' }}</td>
+                      @if (auth.seesCost()) { <td class="r num hide-sm">{{ f.suggestedReorder * (f.cost ?? 0) | currency: 'BRL' : 'symbol' : '1.2-2' }}</td> }
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
-            <p class="total">Investimento estimado: <b class="num">{{ reorderCost() | currency: 'BRL' : 'symbol' : '1.2-2' }}</b></p>
+            @if (auth.seesCost()) { <p class="total">Investimento estimado: <b class="num">{{ reorderCost() | currency: 'BRL' : 'symbol' : '1.2-2' }}</b></p> }
           }
         </section>
 
         <div class="cols">
           <section class="panel" aria-labelledby="top-title">
             <h2 id="top-title"><mat-icon aria-hidden="true">trending_up</mat-icon>Mais vendidos</h2>
-            @if (r.topSellers.length === 0) { <p class="empty">Nenhuma saída no período.</p> } @else {
+            @if (r.topSellers.length === 0) { <p class="empty">Nenhuma venda no período.</p> } @else {
               <div class="tbl-wrap"><table class="tbl">
                 <caption class="sr-only">Mais vendidos</caption>
-                <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Saídas</th><th scope="col" class="r">Margem</th></tr></thead>
+                <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Vendidas</th><th scope="col" class="r">{{ auth.seesCost() ? 'Margem' : 'Vendas' }}</th></tr></thead>
                 <tbody>
                   @for (t of r.topSellers; track t.productId) {
-                    <tr><td><a [routerLink]="['/products', t.productId]">{{ t.name }}</a></td><td class="r num">{{ t.outQuantity | number }}</td><td class="r num">{{ t.margin | currency: 'BRL' : 'symbol' : '1.0-0' }}</td></tr>
+                    <tr><td><a [routerLink]="['/products', t.productId]">{{ t.name }}</a></td><td class="r num">{{ t.soldQuantity | number }}</td><td class="r num">{{ (auth.seesCost() ? t.margin : t.revenue) | currency: 'BRL' : 'symbol' : '1.0-0' }}</td></tr>
                   }
                 </tbody>
               </table></div>
@@ -91,14 +99,14 @@
 
           <section class="panel" aria-labelledby="stale-title">
             <h2 id="stale-title"><mat-icon aria-hidden="true">hourglass_empty</mat-icon>Parados</h2>
-            <p class="hint">Com saldo e sem nenhuma saída no período (capital parado).</p>
+            <p class="hint">Com saldo e sem nenhuma venda no período (capital parado).</p>
             @if (r.stale.length === 0) { <p class="empty">Nenhum produto parado.</p> } @else {
               <div class="tbl-wrap"><table class="tbl">
                 <caption class="sr-only">Produtos parados</caption>
-                <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Saldo</th><th scope="col" class="r">Valor (custo)</th></tr></thead>
+                <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Saldo</th><th scope="col" class="r">{{ auth.seesCost() ? 'Valor (custo)' : 'Valor (venda)' }}</th></tr></thead>
                 <tbody>
                   @for (s of r.stale; track s.productId) {
-                    <tr><td><a [routerLink]="['/products', s.productId]">{{ s.name }}</a><div class="muted small">{{ s.lastOutAt ? 'última saída ' + (s.lastOutAt | date: 'dd/MM/yy') : 'nunca vendido' }}</div></td><td class="r num">{{ s.quantity | number }}</td><td class="r num">{{ s.valueAtCost | currency: 'BRL' : 'symbol' : '1.2-2' }}</td></tr>
+                    <tr><td><a [routerLink]="['/products', s.productId]">{{ s.name }}</a><div class="muted small">{{ s.lastSoldAt ? 'última venda ' + (s.lastSoldAt | date: 'dd/MM/yy') : 'nunca vendido' }}</div></td><td class="r num">{{ s.quantity | number }}</td><td class="r num">{{ (auth.seesCost() ? s.valueAtCost : s.valueAtPrice) | currency: 'BRL' : 'symbol' : '1.2-2' }}</td></tr>
                   }
                 </tbody>
               </table></div>
@@ -111,10 +119,10 @@
             <h2 id="watch-title"><mat-icon aria-hidden="true">insights</mat-icon>Previsão dos demais produtos</h2>
             <div class="tbl-wrap"><table class="tbl">
               <caption class="sr-only">Previsão de ruptura</caption>
-              <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Saldo</th><th scope="col" class="r">Consumo/dia</th><th scope="col" class="r">Acaba em</th></tr></thead>
+              <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Saldo</th><th scope="col" class="r">Vendas/dia</th><th scope="col" class="r">Acaba em</th></tr></thead>
               <tbody>
                 @for (f of watch(); track f.productId) {
-                  <tr><td><a [routerLink]="['/products', f.productId]">{{ f.name }}</a></td><td class="r num">{{ f.quantity | number }}</td><td class="r num">{{ f.avgDailyOut | number: '1.0-2' }}</td><td class="r num">~{{ f.daysToStockout | number: '1.0-0' }} dias</td></tr>
+                  <tr><td><a [routerLink]="['/products', f.productId]">{{ f.name }}</a></td><td class="r num">{{ f.quantity | number }}</td><td class="r num">{{ f.avgDailySold | number: '1.0-2' }}</td><td class="r num">~{{ f.daysToStockout | number: '1.0-0' }} dias</td></tr>
                 }
               </tbody>
             </table></div>

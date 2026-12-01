@@ -42,29 +42,12 @@ public class SecurityHeadersTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Cors_IsOffByDefault()
+    public async Task Cors_IsOff()
     {
         var req = new HttpRequestMessage(HttpMethod.Get, "/api/products");
         req.Headers.Add("Origin", "https://evil.example");
         var resp = await _factory.CreateClient().SendAsync(req);
         Assert.False(resp.Headers.Contains("Access-Control-Allow-Origin"));
-    }
-
-    [Fact]
-    public async Task Cors_AllowsOnlyConfiguredOrigins()
-    {
-        using var factory = _factory.WithWebHostBuilder(b =>
-            b.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200"));
-        var client = factory.CreateClient();
-
-        var ok = new HttpRequestMessage(HttpMethod.Get, "/api/products");
-        ok.Headers.Add("Origin", "http://localhost:4200");
-        Assert.Equal("http://localhost:4200",
-            (await client.SendAsync(ok)).Headers.GetValues("Access-Control-Allow-Origin").Single());
-
-        var evil = new HttpRequestMessage(HttpMethod.Get, "/api/products");
-        evil.Headers.Add("Origin", "https://evil.example");
-        Assert.False((await client.SendAsync(evil)).Headers.Contains("Access-Control-Allow-Origin"));
     }
 
     [Fact]

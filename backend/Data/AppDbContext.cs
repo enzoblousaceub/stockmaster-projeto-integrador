@@ -26,6 +26,7 @@ namespace backend.Data
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Price).HasColumnType("numeric(18,2)");
                 entity.Property(e => e.Cost).HasColumnType("numeric(18,2)");
+                entity.ToTable(t => t.HasCheckConstraint("CK_Products_Quantity", "\"Quantity\" >= 0"));
                 entity.Property(e => e.ImageUpdatedAt).HasColumnType("timestamp with time zone");
                 entity.Property(e => e.CreatedAt).HasColumnType("timestamp with time zone");
                 entity.Property(e => e.UpdatedAt).HasColumnType("timestamp with time zone");
@@ -41,6 +42,7 @@ namespace backend.Data
                 entity.Property(e => e.Size).HasMaxLength(ProductVariant.MaxSizeLength).IsRequired();
                 entity.Property(e => e.Material).HasMaxLength(ProductVariant.MaxMaterialLength).IsRequired();
                 entity.Ignore(e => e.Label);
+                entity.ToTable(t => t.HasCheckConstraint("CK_ProductVariants_Quantity", "\"Quantity\" >= 0"));
                 // unicidade (tamanho+material) validada no codigo: um indice unico quebraria trocas na mesma edicao
                 entity.HasIndex(e => e.ProductId);
             });
@@ -70,6 +72,9 @@ namespace backend.Data
                 entity.Property(e => e.PaymentMethod).HasMaxLength(10);
                 entity.HasOne(e => e.Variant).WithMany().HasForeignKey(e => e.VariantId).OnDelete(DeleteBehavior.SetNull);
                 entity.HasIndex(e => e.SaleId);
+                entity.Property(e => e.UnitPrice).HasColumnType("numeric(18,2)");
+                entity.Property(e => e.UnitCost).HasColumnType("numeric(18,2)");
+                entity.Ignore(e => e.IsSale);
                 entity.Property(e => e.OccurredAt).HasColumnType("timestamp with time zone");
                 entity.Property(e => e.CreatedAt).HasColumnType("timestamp with time zone");
                 entity.HasIndex(e => new { e.ProductId, e.OccurredAt });

@@ -53,8 +53,7 @@ namespace backend.Controllers
             if (result.Outcome == StockOutcome.Ok)
             {
                 var product = await _db.Products.AsNoTracking().Include(p => p.Variants).FirstAsync(p => p.Id == id, ct);
-                product.Variants = product.Variants.OrderBy(v => v.SortOrder).ThenBy(v => v.Id).ToList();
-                return StatusCode(201, new MovementResultDto(MovementDto.From(result.Movement!), product));
+                return StatusCode(201, new MovementResultDto(MovementDto.From(result.Movement!), ProductDto.From(product, includeCost: true)));
             }
             return StockFailure(result, id, type);
         }

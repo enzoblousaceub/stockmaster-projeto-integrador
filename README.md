@@ -96,8 +96,9 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 ### 3. Produtos
 *   Busca por nome ou marca e filtro por tipo de peça.
 *   **Grade:** cada produto tem variações de **tamanho × material** (ex.: `40 · Jeans`), cada uma com saldo e estoque mínimo próprios. Peça sem grade usa a variação única **"Único"**.
-*   **Ficha:** foto, preço e saldo por tamanho e, para Dono e Consulta, ritmo de venda, sugestão de compra e histórico.
+*   **Ficha:** foto, preço e saldo por tamanho e, para Dono e Consulta, ritmo de venda, sugestão de compra e histórico. O custo e a margem aparecem só para o Dono.
 *   **Chegou mercadoria** (Dono): informa quantas peças chegaram de cada tamanho.
+*   **Saída sem venda** (Dono): retira peças por perda, defeito, uso interno, devolução ao fornecedor ou outro motivo.
 
 ### 4. Cadastro e edição (Dono)
 *   Nome, marca, tipo de peça, preço de venda, custo, observações, grade, quantidades e o "avisar com" (estoque mínimo) de cada tamanho.
@@ -108,18 +109,20 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 ### 5. Histórico de movimentações
 *   Tipos: **Entrada**, **Saída** e **Ajuste**. O saldo de cada variação **bate com a soma do histórico** e o sistema não deixa ficar negativo.
 *   Registros simultâneos são seguros: as linhas são travadas na transação, e duas vendas não levam a mesma última peça.
-*   Excluir um produto mantém o histórico dele.
-*   A **saída avulsa** com motivo obrigatório (perda, uso interno...), a **conferência** (informar o saldo contado) e o **ajuste rápido** existem na API, só para Admin, mas **ainda não têm tela**.
+*   Excluir um produto mantém o histórico dele: as peças que estavam no estoque saem como Ajuste ("Produto excluido").
+*   A **conferência** (informar o saldo contado) e o **ajuste rápido** existem na API, só para Admin, mas **ainda não têm tela**.
 
 ### 6. Relatórios (Dono e Consulta)
-*   Período de 7, 30 ou 90 dias: entradas, saídas, vendas e margem estimadas, estoque a custo e a preço.
+*   Período de 7, 30 ou 90 dias: entradas, saídas, vendas estimadas e estoque a preço de venda. Custo e margem só para o Dono.
+*   Os totais e o gráfico usam o mesmo critério: contam também os produtos já excluídos e ignoram ajustes e vendas desfeitas.
+*   Perda e uso interno contam como saída, mas não como venda: ficam fora da receita, da margem e dos mais vendidos.
 *   Gráfico diário, **reposição sugerida**, **mais vendidos**, **parados**, previsão dos demais produtos e últimas movimentações.
-*   A previsão é estatística simples, por produto: média diária de saídas no período. Ajustes e vendas desfeitas não contam como consumo.
-*   Reposição: produtos no mínimo ou que acabam em até 14 dias; sugestão = consumo de 30 dias + estoque mínimo − saldo.
-*   Receita e margem usam o preço e o custo **atuais** do cadastro, porque a venda não guarda preço.
+*   A previsão é estatística simples: média diária de **vendas** no período. Perdas, uso interno, devoluções ao fornecedor, ajustes e vendas desfeitas não contam como consumo.
+*   Reposição **por tamanho**: entra o que está esgotado, no mínimo ou acaba em até 14 dias; sugestão = vendas de 30 dias + estoque mínimo − saldo (ao menos 1 peça). Todo tamanho alertado no Início aparece aqui.
+*   Receita e margem usam o preço e o custo **do dia da venda**, que ficam guardados nela. Vendas anteriores a essa mudança usam os valores atuais do cadastro; se o produto foi excluído, o relatório informa quantas peças ficaram de fora.
 
 ### 7. Equipe e conta
-*   **Equipe** (Dono): convidar pessoas, mudar o perfil, redefinir o acesso, desbloquear, desativar e reativar. O sistema não permite ficar sem nenhum Admin ativo.
+*   **Equipe** (Dono): convidar pessoas, mudar o perfil, redefinir o acesso, desbloquear, desativar e reativar. O sistema não permite ficar sem nenhum Dono ativo.
 *   **Minha conta** (todos): tema claro ou escuro, trocar a senha e sair de todos os dispositivos.
 *   **Auditoria:** login, equipe e cadastro, edição, exclusão e imagem de produtos. A consulta é pela API (`GET /api/audit`); ainda não há tela.
 
@@ -127,7 +130,8 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 
 ## 🔐 Autenticação e segurança
 
-*   Toda a API exige login, exceto `POST /api/auth/login` e `POST /api/auth/ativar`. O `/healthz` também é público.
+*   Toda a API exige login, exceto `POST /api/auth/login` e `POST /api/auth/ativar`. O `/healthz` também é público e, no Render, informa o commit que está no ar.
+*   **Custo:** a API só envia custo e margem ao Dono (Admin); para os outros perfis os campos não existem na resposta.
 *   **Primeiro Admin:** criado na inicialização a partir de `Auth__AdminEmail` e `Auth__AdminSenha`, quando não há nenhum Admin ativo. Nunca há senha padrão no código.
 *   **Convite:** o Admin cadastra a pessoa, que recebe por e-mail um link (`/ativar#email=…&codigo=…`) com um **código de uso único, válido por 48 h**, e define a própria senha. O envio usa o Resend; sem ele, ou se o envio falhar, o Admin vê o código na tela e o repassa. Ver [`docs/pendencias-resender.MD`](docs/pendencias-resender.MD).
 *   **Sessão:** cookie HttpOnly e SameSite=Strict, com limite de 8 h de inatividade e 24 h no total, conferido no banco a cada chamada à API.
@@ -137,10 +141,10 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 
 | Variável | Para que serve |
 |---|---|
-| `DATABASE_URL` | Conexão com o PostgreSQL (`postgresql://usuario:senha@host:5432/banco`). Alternativa: `ConnectionStrings__Default` |
+| `DATABASE_URL` | Conexão com o PostgreSQL (`postgresql://usuario:senha@host:5432/banco`). Sem `sslmode` na URL, o padrão é `verify-full` no Supabase (com a CA em `backend/certs`), sem TLS em localhost e `require` nos demais. Alternativa: `ConnectionStrings__Default` |
 | `Auth__AdminEmail`, `Auth__AdminSenha` | Primeiro Admin. **Troque a senha do exemplo** |
 | `Auth__CodeHmacKey` | Protege os códigos de convite (base64, ≥ 32 bytes). Girar invalida códigos pendentes |
-| `Auth__KeyEncryptionKey` | Cifra as chaves de sessão no banco (base64, ≥ 32 bytes; obrigatória em produção). Girar **desloga todo mundo** |
+| `Auth__KeyEncryptionKey` | Cifra as chaves de sessão no banco (base64, ≥ 32 bytes; em produção o sistema **não sobe** sem ela). Girar **desloga todo mundo** |
 | `Auth__SecureCookies` | `true` por padrão. Use `false` só em `http://localhost` (em Development já vem assim) |
 | `Auth__HashConcurrency` | Verificações de senha simultâneas (padrão: 3). Saturado, a API responde `503 server_busy` |
 | `Email__ResendApiKey`, `Email__From`, `App__PublicBaseUrl` | Convite por e-mail |
@@ -170,7 +174,7 @@ Gerar uma chave: `openssl rand -base64 32`.
 | `GET /api/products/{id}/movements`, `GET /api/movements?type=&from=&to=&limit=` | Admin, Visualizador |
 | `GET /api/reports/summary?days=30` (7 a 365) | Admin, Visualizador |
 | `POST /api/sales` `{paymentMethod, items: [{variantId, quantity}]}` | Admin, Operador |
-| `GET /api/sales`, `GET /api/sales/{id}`, `POST /api/sales/{id}/undo` | Admin (todas), Operador (só as próprias) |
+| `GET /api/sales`, `GET /api/sales/today`, `GET /api/sales/{id}`, `POST /api/sales/{id}/undo` | Admin (todas), Operador (só as próprias) |
 | `GET` e `POST /api/users`, `PATCH /api/users/{id}`, `POST /api/users/{id}/reset`, `POST /api/users/{id}/desbloquear` | Admin |
 | `GET /api/audit?limite=100` | Admin |
 

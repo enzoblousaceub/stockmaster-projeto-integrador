@@ -12,7 +12,7 @@ O banco passa a ficar no **Supabase Free**; o site continua no **Render Free**. 
 | Inatividade | — | **projeto pausa após 7 dias sem uso** (reativa no painel, dados mantidos) |
 | Backup | não | não (no Free; faça `pg_dump` de tempos em tempos) |
 
-O código não muda: o backend já lê `DATABASE_URL` no formato `postgresql://…` e exige TLS fora de localhost.
+O backend lê `DATABASE_URL` no formato `postgresql://…`, exige TLS fora de localhost e, no Supabase, confere o certificado do banco (`verify-full`) com a CA em `backend/certs/supabase-root-2021.crt` (vale até 26/04/2031).
 
 ## 1. Criar o projeto no Supabase
 1. https://supabase.com/dashboard → **New project** (organização no plano Free).
@@ -30,6 +30,7 @@ postgresql://postgres.<ref-do-projeto>:<SENHA>@aws-0-<regiao>.pooler.supabase.co
 
 - **Não use** a "Direct connection" (`db.<ref>.supabase.co`): é só IPv6 e o Render não conecta por IPv6.
 - **Não use** o "Transaction pooler" (porta 6543): quebra o lock das migrations do EF e os prepared statements.
+- **Não acrescente `?sslmode=require`**: ele desliga a conferência do certificado (o log avisa na subida). Sem `sslmode`, o padrão já é `verify-full`.
 - Se a senha tiver caracteres como `@ : / ? #`, codifique-os na URL (ex.: `@` → `%40`).
 
 ## 3. Apontar o Render para o Supabase
@@ -44,7 +45,7 @@ Decisão de 26/11/2026: os dados do Postgres do Render **não foram copiados**; 
 
 ## 5. Deploy automático (CI/CD)
 O workflow `.github/workflows/ci.yml` roda build e testes em todo push/PR. Na **main**, se tudo passar,
-ele chama o **Deploy Hook** do Render e espera o `/healthz` responder.
+ele chama o **Deploy Hook** do Render para aquele commit (`ref`) e espera o `/healthz` responder com o número dele.
 
 Configuração (uma vez):
 1. Render → `estoque-master` → **Settings → Build & Deploy**:
@@ -55,8 +56,8 @@ Configuração (uma vez):
    - **Environment variable** `APP_URL` = `https://estoque-master-w4xl.onrender.com` (sem barra final).
 3. Teste: aba **Actions → CI → Run workflow** na `main`.
 
-Observação: o passo do `/healthz` confirma que o site responde; o resultado do deploy em si
-(build do Docker) aparece em Render → **Events/Deploys**. Se o build falhar, o Render mantém a versão anterior no ar.
+Observação: se o build falhar ou a versão nova não subir, o Render mantém a anterior no ar e o passo do `/healthz`
+**reprova**, porque o commit informado não é o do deploy. O motivo aparece em Render → **Events/Deploys** e **Logs**.
 
 ## 6. Manutenção no plano Free
 - **Pausa por inatividade (7 dias):** se o sistema ficar uma semana sem uso, o Supabase pausa o projeto e o site responde `503`

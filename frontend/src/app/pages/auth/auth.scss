@@ -61,7 +61,8 @@
 .link { color: var(--sm-primary); font-weight: 600; &:hover { text-decoration: underline; } }
 .mono { font-family: var(--sm-font-mono) !important; letter-spacing: 0.05em; }
 
-.input {
+/* caixa do campo com ícone; não usar ".input", que é o estilo global do próprio campo (src/styles.scss) */
+.control {
   position: relative;
 
   input {
