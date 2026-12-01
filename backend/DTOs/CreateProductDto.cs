@@ -15,6 +15,13 @@ namespace backend.DTOs
         [MaxLength(100)]
         public string Category { get; set; } = string.Empty;
 
+        [MaxLength(20)]
+        [Gender]
+        public string? Gender { get; set; }
+
+        [MaxLength(50)]
+        public string? Color { get; set; }
+
         [Range(0, Limits.MaxValue)]
         public int Quantity { get; set; }
 

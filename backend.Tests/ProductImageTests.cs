@@ -15,7 +15,7 @@ public class ProductImageTests : IClassFixture<ApiFactory>
         _factory = factory;
         _admin = factory.CreateAdminClient();
         factory.Vision.IsConfigured = true;
-        factory.Vision.Result = new ProductSuggestion("Mouse sem fio", "Mouse optico preto.", "Perifericos");
+        factory.Vision.Result = new ProductSuggestion("Camiseta lisa", "Camiseta de algodao.", "Camiseta", "Masculino", "Preto");
     }
 
     private static MultipartFormDataContent Form(byte[] bytes, string field = "image")
@@ -31,7 +31,9 @@ public class ProductImageTests : IClassFixture<ApiFactory>
         var resp = await _admin.PostAsync("/api/products/analyze-image", Form(Jpeg));
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         var s = await resp.Content.ReadFromJsonAsync<ProductSuggestion>();
-        Assert.Equal("Mouse sem fio", s!.Name);
+        Assert.Equal("Camiseta lisa", s!.Name);
+        Assert.Equal("Masculino", s.Gender);
+        Assert.Equal("Preto", s.Color);
         Assert.Equal("image/jpeg", _factory.Vision.LastMime);
     }
 
@@ -74,32 +76,35 @@ public class ProductImageTests : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData("{\"name\":\"  Cabo USB-C \",\"description\":\"\",\"category\":\"\"}", "Cabo USB-C", null, "Geral")]
-    [InlineData("{\"name\":\"\",\"description\":\"x\",\"category\":\"y\"}", null, null, null)]
-    [InlineData("nao e json", null, null, null)]
-    public void Parse_HandlesModelOutput(string json, string? name, string? desc, string? cat)
+    // valor fora das listas: categoria vira "Outros"; genero e cor viram null
+    [InlineData("{\"name\":\"  Bermuda jeans \",\"description\":\"\",\"category\":\"bermuda\",\"gender\":\"MASCULINO\",\"color\":\"azul\"}", "Bermuda jeans", null, "Bermuda", "Masculino", "Azul")]
+    [InlineData("{\"name\":\"Coisa\",\"description\":\"\",\"category\":\"Nave espacial\",\"gender\":\"Robo\",\"color\":\"Turquesa\"}", "Coisa", null, "Outros", null, null)]
+    [InlineData("{\"name\":\"\",\"description\":\"x\",\"category\":\"Camiseta\",\"gender\":\"Unissex\",\"color\":\"Preto\"}", null, null, null, null, null)]
+    [InlineData("nao e json", null, null, null, null, null)]
+    public void Parse_HandlesModelOutput(string json, string? name, string? desc, string? cat, string? gender, string? color)
     {
         var s = GeminiVisionService.Parse(json);
         Assert.Equal(name, s?.Name);
         Assert.Equal(desc, s?.Description);
         Assert.Equal(cat, s?.Category);
+        Assert.Equal(gender, s?.Gender);
+        Assert.Equal(color, s?.Color);
     }
 
     [Fact]
     public void Parse_UsesFirstItem_WhenModelReturnsList()
     {
-        var s = GeminiVisionService.Parse("[{\"name\":\"Calca\",\"description\":\"\",\"category\":\"Roupas\"},{\"name\":\"Outra\"}]");
+        var s = GeminiVisionService.Parse("[{\"name\":\"Calca\",\"description\":\"\",\"category\":\"Calça jeans\",\"gender\":\"Feminino\",\"color\":\"Azul\"},{\"name\":\"Outra\"}]");
         Assert.Equal("Calca", s!.Name);
-        Assert.Equal("Roupas", s.Category);
+        Assert.Equal("Calça jeans", s.Category);
     }
 
     [Fact]
     public void Parse_TruncatesToFieldLimits()
     {
-        var json = System.Text.Json.JsonSerializer.Serialize(new { name = new string('a', 300), description = new string('b', 900), category = new string('c', 200) });
+        var json = System.Text.Json.JsonSerializer.Serialize(new { name = new string('a', 300), description = new string('b', 900), category = "Camiseta", gender = "Feminino", color = "Rosa" });
         var s = GeminiVisionService.Parse(json)!;
         Assert.Equal(200, s.Name.Length);
         Assert.Equal(500, s.Description!.Length);
-        Assert.Equal(100, s.Category.Length);
     }
 }

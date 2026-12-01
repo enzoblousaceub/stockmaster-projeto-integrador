@@ -36,6 +36,8 @@ export class ProductFormComponent implements OnInit {
   productId: number | null = null;
   loading = false;
   categories: string[] = [];
+  genders: string[] = [];
+  colors: string[] = [];
   pageTitle = 'Novo produto';
   previewOpen = false;
   analyzing = false;
@@ -50,11 +52,19 @@ export class ProductFormComponent implements OnInit {
     private cdr: ChangeDetectorRef
   ) {}
 
+  /** "Masculino · Preto" para a pré-visualização. */
+  get attrs(): string {
+    const v = this.form?.value;
+    return [v?.gender, v?.color].filter((x: string) => !!x).join(' · ');
+  }
+
   ngOnInit(): void {
     this.form = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(200)]],
       description: ['', [Validators.maxLength(500)]],
       category: ['', [Validators.required, Validators.maxLength(100)]],
+      gender: [''],
+      color: ['', [Validators.maxLength(50)]],
       quantity: [0, [Validators.required, Validators.min(0), Validators.max(1000000)]],
       price: [0, [Validators.required, Validators.min(0), Validators.max(1000000), twoDecimals]],
       minStock: [0, [Validators.required, Validators.min(0), Validators.max(1000000)]]
@@ -79,6 +89,8 @@ export class ProductFormComponent implements OnInit {
           name: product.name,
           description: product.description || '',
           category: product.category,
+          gender: product.gender ?? '',
+          color: product.color ?? '',
           quantity: product.quantity,
           price: product.price,
           minStock: product.minStock
@@ -95,13 +107,26 @@ export class ProductFormComponent implements OnInit {
     });
   }
 
+  /** Categorias sugeridas = tipos da taxonomia + categorias já usadas no estoque (sem repetir). */
   loadCategories(): void {
-    this.productService.getCategories().subscribe({
-      next: (categories) => {
-        this.categories = categories;
-        this.cdr.markForCheck();
+    this.productService.getTaxonomy().subscribe({
+      next: (t) => {
+        this.genders = t.genders;
+        this.colors = t.colors;
+        this.mergeCategories(t.types);
       }
     });
+    this.productService.getCategories().subscribe({
+      next: (categories) => this.mergeCategories(categories)
+    });
+  }
+
+  private mergeCategories(extra: string[]): void {
+    const seen = new Set(this.categories.map(c => c.toLowerCase()));
+    const merged = [...this.categories];
+    for (const c of extra) if (!seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); merged.push(c); }
+    this.categories = merged.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    this.cdr.markForCheck();
   }
 
   /** Foto escolhida/tirada: reduz, envia para análise e preenche (só) nome, descrição e categoria. */
@@ -121,9 +146,17 @@ export class ProductFormComponent implements OnInit {
       const blob = await resizeToJpeg(file);
       this.productService.analyzeImage(blob).subscribe({
         next: s => {
-          this.form.patchValue({ name: s.name, description: s.description ?? '', category: s.category });
+          this.form.patchValue({
+            name: s.name, description: s.description ?? '', category: s.category,
+            gender: s.gender ?? '', color: s.color ?? ''
+          });
           this.form.markAsDirty();
-          this.aiFilled = new Set(['name', 'category', ...(s.description ? ['description'] : [])]);
+          this.aiFilled = new Set([
+            'name', 'category',
+            ...(s.description ? ['description'] : []),
+            ...(s.gender ? ['gender'] : []),
+            ...(s.color ? ['color'] : [])
+          ]);
           this.analyzing = false;
           this.snackBar.open('Campos preenchidos pela foto. Revise antes de cadastrar.', 'Fechar', { duration: 5000 });
           this.cdr.markForCheck();

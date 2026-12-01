@@ -18,6 +18,13 @@ namespace backend.Models
         [MaxLength(100)]
         public string Category { get; set; } = string.Empty;
 
+        /// <summary>Masculino, Feminino, Unissex ou Infantil (ver ClothingTaxonomy.Genders). Opcional.</summary>
+        [MaxLength(20)]
+        public string? Gender { get; set; }
+
+        [MaxLength(50)]
+        public string? Color { get; set; }
+
         [Range(0, Limits.MaxValue)]
         public int Quantity { get; set; }
 

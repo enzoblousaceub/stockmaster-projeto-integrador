@@ -184,6 +184,11 @@ export class ProductListComponent implements OnInit, OnDestroy {
     return { out: 'Esgotado', low: 'Baixo', ok: 'Em estoque' }[this.status(p)];
   }
 
+  /** "Masculino · Preto" (só o que foi informado). */
+  attrs(p: { gender?: string | null; color?: string | null }): string {
+    return [p.gender, p.color].filter(v => !!v).join(' · ');
+  }
+
   code(p: Product): string {
     return '#' + String(p.id).padStart(4, '0');
   }

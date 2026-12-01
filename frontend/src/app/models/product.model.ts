@@ -3,6 +3,8 @@ export interface Product {
   name: string;
   description?: string;
   category: string;
+  gender?: string | null;
+  color?: string | null;
   quantity: number;
   price: number;
   minStock: number;
@@ -14,6 +16,8 @@ export interface CreateProduct {
   name: string;
   description?: string;
   category: string;
+  gender?: string | null;
+  color?: string | null;
   quantity: number;
   price: number;
   minStock: number;
@@ -23,6 +27,8 @@ export interface UpdateProduct {
   name: string;
   description?: string;
   category: string;
+  gender?: string | null;
+  color?: string | null;
   quantity: number;
   price: number;
   minStock: number;
@@ -42,4 +48,13 @@ export interface ProductSuggestion {
   name: string;
   description?: string | null;
   category: string;
+  gender?: string | null;
+  color?: string | null;
+}
+
+/** Listas fechadas de vestuário (vêm do servidor, a mesma usada pela IA). */
+export interface Taxonomy {
+  genders: string[];
+  types: string[];
+  colors: string[];
 }

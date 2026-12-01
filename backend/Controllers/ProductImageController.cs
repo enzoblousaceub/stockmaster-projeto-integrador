@@ -1,10 +1,8 @@
 using backend.Ai;
-using backend.Data;
 using backend.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
 
 namespace backend.Controllers
 {
@@ -15,13 +13,11 @@ namespace backend.Controllers
         public const long MaxBytes = 4 * 1024 * 1024;
 
         private readonly IVisionService _vision;
-        private readonly AppDbContext _db;
         private readonly AuditService _audit;
 
-        public ProductImageController(IVisionService vision, AppDbContext db, AuditService audit)
+        public ProductImageController(IVisionService vision, AuditService audit)
         {
             _vision = vision;
-            _db = db;
             _audit = audit;
         }
 
@@ -53,8 +49,7 @@ namespace backend.Controllers
             if (mime is null)
                 return Problem(statusCode: 415, title: "Formato nao suportado", detail: "Use JPEG, PNG ou WebP.");
 
-            var categories = await _db.Products.Select(p => p.Category).Distinct().OrderBy(c => c).Take(50).ToListAsync(ct);
-            var suggestion = await _vision.AnalyzeProductAsync(bytes, mime, categories, ct);
+            var suggestion = await _vision.AnalyzeProductAsync(bytes, mime, ct);
 
             if (suggestion is null)
             {

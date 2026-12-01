@@ -53,14 +53,12 @@ public class FakeEmailSender : backend.Security.IEmailSender
 public class FakeVisionService : backend.Ai.IVisionService
 {
     public bool IsConfigured { get; set; } = true;
-    public backend.Ai.ProductSuggestion? Result { get; set; } = new("Mouse sem fio", "Mouse optico preto.", "Perifericos");
+    public backend.Ai.ProductSuggestion? Result { get; set; } = new("Camiseta lisa", "Camiseta de algodao.", "Camiseta", "Masculino", "Preto");
     public string? LastMime { get; private set; }
-    public IReadOnlyCollection<string> LastCategories { get; private set; } = Array.Empty<string>();
 
-    public Task<backend.Ai.ProductSuggestion?> AnalyzeProductAsync(byte[] image, string mimeType, IReadOnlyCollection<string> knownCategories, CancellationToken ct)
+    public Task<backend.Ai.ProductSuggestion?> AnalyzeProductAsync(byte[] image, string mimeType, CancellationToken ct)
     {
         LastMime = mimeType;
-        LastCategories = knownCategories;
         return Task.FromResult(Result);
     }
 }

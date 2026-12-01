@@ -23,7 +23,7 @@
               <span>{{ analyzing ? 'Analisando foto…' : 'Preencher por foto' }}</span>
             </button>
             <span class="photo-hint" role="status" aria-live="polite">
-              {{ analyzing ? 'Isso leva alguns segundos.' : 'Tire uma foto da peça para sugerir nome, descrição e categoria.' }}
+              {{ analyzing ? 'Isso leva alguns segundos.' : 'Fotografe uma peça por vez, em fundo limpo e com boa luz, para sugerir nome, categoria, gênero e cor.' }}
             </span>
           </div>
         }
@@ -46,6 +46,26 @@
             </datalist>
             @if (form.get('category')?.hasError('required')) { <mat-error>Informe a categoria</mat-error> }
             @if (form.get('category')?.hasError('maxlength')) { <mat-error>Máximo de 100 caracteres</mat-error> }
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" subscriptSizing="dynamic">
+            <mat-label>Gênero (opcional)</mat-label>
+            @if (aiFilled.has('gender')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
+            <mat-select formControlName="gender" id="input-gender" (selectionChange)="clearAi('gender')">
+              <mat-option value="">Não informado</mat-option>
+              @for (g of genders; track g) { <mat-option [value]="g">{{ g }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" subscriptSizing="dynamic">
+            <mat-label>Cor (opcional)</mat-label>
+            @if (aiFilled.has('color')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
+            <input matInput formControlName="color" id="input-color" list="color-options" (input)="clearAi('color')"
+              autocomplete="off" enterkeyhint="next">
+            <datalist id="color-options">
+              @for (c of colors; track c) { <option [value]="c"></option> }
+            </datalist>
+            @if (form.get('color')?.hasError('maxlength')) { <mat-error>Máximo de 50 caracteres</mat-error> }
           </mat-form-field>
 
           <mat-form-field appearance="fill" subscriptSizing="dynamic" class="span-2">
@@ -103,6 +123,7 @@
         <div class="preview-info">
           <span class="preview-name">{{ form.get('name')?.value || 'Nome do produto' }}</span>
           <span class="preview-category">{{ form.get('category')?.value || 'Categoria' }}</span>
+          @if (attrs) { <span class="preview-attrs">{{ attrs }}</span> }
           <span class="preview-price num">{{ (form.get('price')?.value || 0) | currency: 'BRL' : 'symbol' : '1.2-2' }}</span>
         </div>
       </div>
