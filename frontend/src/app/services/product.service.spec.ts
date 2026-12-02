@@ -44,7 +44,7 @@ describe('ProductService: movimentações, imagem e relatórios', () => {
   it('GET /api/sales/today traz os totais do dia', () => {
     let pieces = 0;
     service.getTodaySales().subscribe((t) => (pieces = t.pieces));
-    http.expectOne('/api/sales/today').flush({ date: '2026-12-01', count: 120, pieces: 240, latest: [] });
+    http.expectOne('/api/sales/today').flush({ date: '2026-12-01', count: 120, pieces: 240, yesterdayCount: 90, yesterdayPieces: 150, dailyAverage: 88.5, latest: [] });
     expect(pieces).toBe(240);
   });
 

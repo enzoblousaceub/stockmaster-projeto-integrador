@@ -276,6 +276,36 @@ public class AlignmentTests : IDisposable
     }
 
     [Fact]
+    public async Task Today_BringsYesterday_AndAverageOfFullDays()
+    {
+        var p = await CreateAsync("Media", 10, 5, ("U", 500, 0));
+        var vid = p.Variants[0].Id;
+        Assert.Equal(JsonValueKind.Null, (await _admin.GetFromJsonAsync<JsonElement>("/api/sales/today")).GetProperty("dailyAverage").ValueKind);
+
+        async Task SellDaysAgo(int days, int quantity)
+        {
+            var s = await SellAsync(_admin, vid, quantity);
+            await Db(db => db.Sales.Where(x => x.Id == s.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.CreatedAt, x => x.CreatedAt.AddDays(-days))));
+        }
+        await SellAsync(_admin, vid, 1);
+        // loja nova: so hoje e ontem -> a media divide por 1 dia
+        await SellDaysAgo(1, 2);
+        await SellDaysAgo(1, 3);
+        var t = await _admin.GetFromJsonAsync<JsonElement>("/api/sales/today");
+        Assert.Equal(1, t.GetProperty("count").GetInt32());
+        Assert.Equal(2, t.GetProperty("yesterdayCount").GetInt32());
+        Assert.Equal(5, t.GetProperty("yesterdayPieces").GetInt32());
+        Assert.Equal(2, t.GetProperty("dailyAverage").GetDouble());
+
+        // com historico: 7 dias completos, sem hoje e sem o que e mais antigo -> (2 + 5) / 7
+        for (var i = 0; i < 5; i++) await SellDaysAgo(7, 1);
+        for (var i = 0; i < 9; i++) await SellDaysAgo(8, 1);
+        t = await _admin.GetFromJsonAsync<JsonElement>("/api/sales/today");
+        Assert.Equal(1, t.GetProperty("dailyAverage").GetDouble());
+        Assert.Equal(2, t.GetProperty("yesterdayCount").GetInt32());
+    }
+
+    [Fact]
     public async Task Today_SellerSeesOnlyOwn_ViewerIsForbidden()
     {
         var p = await CreateAsync("Meu", 10, 5, ("U", 50, 0));

@@ -104,20 +104,37 @@ namespace backend.Controllers
         [HttpGet("today")]
         public async Task<IActionResult> Today(CancellationToken ct)
         {
-            const int latest = 4;
+            const int latest = 4, averageDays = 7;
             var now = DateTime.UtcNow;
             var start = LocalTime.DayStartUtc(now, _offset);
-            var query = _db.Sales.AsNoTracking().Where(s => s.UndoneAt == null && s.CreatedAt >= start);
-            if (!IsAdmin) { var me = ActorName; query = query.Where(s => s.CreatedBy == me); }
+            var yesterday = start.AddDays(-1);
+            var valid = _db.Sales.AsNoTracking().Where(s => s.UndoneAt == null);
+            if (!IsAdmin) { var me = ActorName; valid = valid.Where(s => s.CreatedBy == me); }
+            var today = valid.Where(s => s.CreatedAt >= start);
+            var dayBefore = valid.Where(s => s.CreatedAt >= yesterday && s.CreatedAt < start);
 
-            var count = await query.CountAsync(ct);
-            var pieces = -await query.SelectMany(s => s.Movements).Where(m => m.Type == MovementTypes.Out).SumAsync(m => m.Delta, ct);
-            var sales = await query.OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).Take(latest).ToListAsync(ct);
+            async Task<int> Pieces(IQueryable<Sale> q) =>
+                -await q.SelectMany(s => s.Movements).Where(m => m.Type == MovementTypes.Out).SumAsync(m => m.Delta, ct);
+            var count = await today.CountAsync(ct);
+            var pieces = await Pieces(today);
+            var yesterdayCount = await dayBefore.CountAsync(ct);
+            var yesterdayPieces = await Pieces(dayBefore);
+
+            // loja com menos de 7 dias de vendas: divide so pelos dias desde a primeira, senao a media sairia baixa demais
+            double? average = null;
+            if (await valid.MinAsync(s => (DateTime?)s.CreatedAt, ct) is DateTime first && first < start)
+            {
+                var days = Math.Min(averageDays, LocalTime.Day(now, _offset).DayNumber - LocalTime.Day(first, _offset).DayNumber);
+                var from = start.AddDays(-days);
+                average = Math.Round(await valid.CountAsync(s => s.CreatedAt >= from && s.CreatedAt < start, ct) / (double)days, 1);
+            }
+
+            var sales = await today.OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).Take(latest).ToListAsync(ct);
             var ids = sales.Select(s => s.Id).ToArray();
             var outs = (await _db.StockMovements.AsNoTracking()
                 .Where(m => m.SaleId != null && ids.Contains(m.SaleId.Value) && m.Type == MovementTypes.Out)
                 .ToListAsync(ct)).ToLookup(m => m.SaleId!.Value);
-            return Ok(new TodaySalesDto(LocalTime.Day(now, _offset), count, pieces,
+            return Ok(new TodaySalesDto(LocalTime.Day(now, _offset), count, pieces, yesterdayCount, yesterdayPieces, average,
                 sales.Select(s => SaleDto.From(s, outs[s.Id], now)).ToList()));
         }
 

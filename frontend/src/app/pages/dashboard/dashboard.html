@@ -44,22 +44,31 @@
           @if (auth.isAdmin()) { <a class="btn btn-primary" routerLink="/products/new">Cadastrar produto</a> }
         </div>
       } @else {
-        @if (auth.canSell()) {
+        @if (auth.isAdmin()) {
           <section aria-labelledby="today-title">
             <h2 class="section-title" id="today-title">Hoje</h2>
             <div class="today">
-              <p class="today-line">
-                @if (todaySales(); as t) {
-                  @if (t.count === 0) {
-                    Nenhuma venda ainda hoje.
-                  } @else {
-                    <b class="num">{{ t.count }}</b> {{ t.count === 1 ? 'venda' : 'vendas' }},
-                    <b class="num">{{ t.pieces }}</b> {{ t.pieces === 1 ? 'peça vendida' : 'peças vendidas' }}
-                  }
-                } @else {
-                  Não deu para carregar as vendas de hoje.
-                }
-              </p>
+              @if (todaySales(); as t) {
+                <div class="kpis kpis-3">
+                  <div class="kpi">
+                    <span class="kpi-label">Vendas hoje</span>
+                    <span class="kpi-value">{{ t.count }}</span>
+                    <span class="kpi-sub">{{ t.pieces }} {{ t.pieces === 1 ? 'peça' : 'peças' }}</span>
+                  </div>
+                  <div class="kpi">
+                    <span class="kpi-label">Ontem</span>
+                    <span class="kpi-value">{{ t.yesterdayCount }}</span>
+                    <span class="kpi-sub">{{ t.yesterdayPieces }} {{ t.yesterdayPieces === 1 ? 'peça' : 'peças' }}</span>
+                  </div>
+                  <div class="kpi">
+                    <span class="kpi-label">Média por dia</span>
+                    <span class="kpi-value">{{ t.dailyAverage === null ? '—' : (t.dailyAverage | number: '1.0-1' : 'pt-BR') }}</span>
+                    <span class="kpi-sub">{{ t.dailyAverage === null ? 'sem vendas antes de hoje' : 'últimos 7 dias' }}</span>
+                  </div>
+                </div>
+              } @else {
+                <p class="lead">Não deu para carregar as vendas de hoje.</p>
+              }
               @if (todaySales()?.latest?.length) {
                 <ul class="list">
                   @for (s of todaySales()!.latest; track s.id) {
@@ -98,7 +107,7 @@
                     @else { <span class="thumb"><app-garment [of]="a.category + ' ' + a.productName" /></span> }
                     <div class="grow">
                       <div class="title">{{ a.productName }}</div>
-                      <div class="sub">{{ variantText(a.variantLabel) === 'Único' ? 'Tamanho único' : 'Tamanho ' + variantText(a.variantLabel) }}</div>
+                      <div class="sub">{{ sizeText(a.variantLabel) }}</div>
                     </div>
                     <span class="end">
                       @if (a.quantity === 0) { <span class="chip chip--out">Esgotado</span> }
@@ -116,30 +125,36 @@
           }
         </section>
 
-        @if (stats(); as s) {
-          <section aria-labelledby="stock-title">
-            <h2 class="section-title" id="stock-title">Estoque</h2>
-            <div class="kpis">
-              <div class="kpi">
-                <span class="kpi-label">Peças na loja</span>
-                <span class="kpi-value">{{ s.totalItems | number: '1.0-0' : 'pt-BR' }}</span>
-                <span class="kpi-sub">{{ s.totalProducts }} produtos</span>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">Valor de venda</span>
-                <span class="kpi-value">{{ s.totalValue | currency: 'BRL' : 'symbol' : '1.0-0' : 'pt-BR' }}</span>
-                <span class="kpi-sub">se vender tudo</span>
-              </div>
-              @if (auth.seesCost()) {
-                <div class="kpi">
-                  <span class="kpi-label">Custo pago</span>
-                  <span class="kpi-value">{{ s.totalCost | currency: 'BRL' : 'symbol' : '1.0-0' : 'pt-BR' }}</span>
-                  <span class="kpi-sub">o que você investiu</span>
-                </div>
+        <section aria-labelledby="ending-title">
+          <h2 class="section-title" id="ending-title">Vai acabar logo</h2>
+          @if (forecast() === null) {
+            <p class="muted lead">Não deu para calcular a previsão agora.</p>
+          } @else if (ending().length === 0) {
+            <p class="ok-line"><mat-icon aria-hidden="true">check_circle</mat-icon> Nenhum outro tamanho deve acabar nos próximos 14 dias.</p>
+          } @else {
+            <p class="muted lead">Ainda acima do mínimo, mas acabam em até 14 dias no ritmo de venda atual.</p>
+            <ul class="list">
+              @for (e of visibleEnding(); track e.size.variantId) {
+                <li>
+                  <a class="list-row" [routerLink]="['/products', e.product.productId]">
+                    @if (endingImage(e.product); as src) { <img class="thumb" [src]="src" alt=""> }
+                    @else { <span class="thumb"><app-garment [of]="e.product.category + ' ' + e.product.name" /></span> }
+                    <div class="grow">
+                      <div class="title">{{ e.product.name }}</div>
+                      <div class="sub">{{ sizeText(e.size.label) }}, {{ e.size.quantity === 1 ? 'resta 1' : 'restam ' + e.size.quantity }}</div>
+                    </div>
+                    <span class="end"><span class="chip chip--low">{{ endsText(e.size) }}</span></span>
+                  </a>
+                </li>
               }
-            </div>
-          </section>
-        }
+            </ul>
+            @if (ending().length > 6) {
+              <button type="button" class="btn btn-ghost more" (click)="showAllEnding.set(!showAllEnding())">
+                {{ showAllEnding() ? 'Mostrar menos' : 'Mostrar todos (' + ending().length + ')' }}
+              </button>
+            }
+          }
+        </section>
       }
     }
   }

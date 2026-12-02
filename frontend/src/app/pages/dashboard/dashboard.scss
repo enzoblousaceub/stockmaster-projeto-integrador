@@ -18,8 +18,10 @@
   .action--main { grid-column: auto; }
 }
 
-.today-line { margin: 0 0 10px; font-size: 1.15rem; }
-.today-line b { font-family: var(--sm-font-display); font-size: 1.5rem; }
+/* os três números lado a lado também no celular */
+.kpis-3 { flex-wrap: nowrap; margin-bottom: 10px; }
+.kpis-3 .kpi { flex: 1 1 0; min-width: 0; }
+@media (max-width: 479px) { .kpis-3 .kpi { padding: 12px 10px; } .kpis-3 .kpi-label { font-size: 0.85rem; } }
 .time { color: var(--sm-text-2); font-weight: 700; width: 48px; flex-shrink: 0; }
 .list-row .title { white-space: normal; }
 
