@@ -7,15 +7,22 @@
 .danger { color: var(--sm-danger); }
 @media (max-width: 520px) { .row-2 { grid-template-columns: 1fr; gap: 0; } }
 
-.photo-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.photo-row { display: flex; gap: 16px; align-items: center; margin-bottom: 12px; }
 .photo-box {
   width: 120px; aspect-ratio: 4 / 5; border-radius: var(--sm-radius); overflow: hidden; flex-shrink: 0;
   background: var(--sm-surface-2); border: 1.5px dashed var(--sm-border-strong); display: flex; align-items: center; justify-content: center;
   img { width: 100%; height: 100%; object-fit: cover; }
   mat-icon { width: 40px; height: 40px; font-size: 40px; color: var(--sm-text-2); }
 }
-.photo-acts { display: flex; flex-direction: column; gap: 8px; flex: 1 1 200px; }
+.photo-acts { display: flex; flex-direction: column; gap: 8px; flex: 1 1 0; min-width: 0; }
 .photo-acts label { cursor: pointer; }
+/* celular: foto e botões sempre lado a lado; no mais estreito o texto quebra em duas linhas */
+@media (max-width: 429px) {
+  .photo-row { gap: 10px; }
+  .photo-box { width: 96px; }
+  .photo-acts .btn { padding: 0 6px; gap: 6px; font-size: 1rem; white-space: normal; line-height: 1.2; }
+}
+@media (max-width: 374px) { .photo-acts .btn { font-size: 0.95rem; } .photo-acts mat-icon { width: 20px; height: 20px; font-size: 20px; } }
 
 .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: var(--sm-radius); background: var(--sm-surface-2); margin-bottom: 8px; }
 .seg button {
