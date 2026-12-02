@@ -240,9 +240,10 @@ export class ProductFormComponent {
     try {
       const jpeg = await this.shrink(file);
       if (jpeg.size > MAX_UPLOAD) throw new Error('grande');
+      const preview = await this.toDataUrl(jpeg);
       this.imageFile = jpeg;
       this.removeImage = false;
-      this.imagePreview.set(URL.createObjectURL(jpeg));
+      this.imagePreview.set(preview);
     } catch {
       this.imageError.set('Não deu para usar essa foto. Tente tirar outra ou escolher uma imagem JPG ou PNG.');
     } finally {
@@ -264,6 +265,16 @@ export class ProductFormComponent {
       if (blob && blob.size <= MAX_UPLOAD) return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
     }
     throw new Error('grande');
+  }
+
+  /** Prévia em data: porque a CSP do site bloqueia imagens blob: (o localhost:4200 não aplica a CSP). */
+  private toDataUrl(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
   }
 
   clearImage(): void {

@@ -58,8 +58,10 @@ namespace backend.DTOs
 
     public record SaleItemDto(int? ProductId, string ProductName, int? VariantId, string? VariantLabel, int Quantity);
 
-    /// <summary>Resumo do dia (sem as desfeitas): totais do dia inteiro e as vendas mais recentes.</summary>
-    public record TodaySalesDto(DateOnly Date, int Count, int Pieces, IReadOnlyList<SaleDto> Latest);
+    /// <summary>Resumo do dia (sem as desfeitas): totais do dia inteiro, de ontem, a media diaria de vendas dos ultimos 7 dias
+    /// completos (nula sem vendas antes de hoje) e as vendas mais recentes.</summary>
+    public record TodaySalesDto(DateOnly Date, int Count, int Pieces, int YesterdayCount, int YesterdayPieces,
+        double? DailyAverage, IReadOnlyList<SaleDto> Latest);
 
     public record SaleDto(long Id, string PaymentMethod, DateTime CreatedAt, string? CreatedBy, DateTime? UndoneAt,
         string? UndoneBy, DateTime UndoDeadline, bool CanUndo, int TotalItems, IReadOnlyList<SaleItemDto> Items)

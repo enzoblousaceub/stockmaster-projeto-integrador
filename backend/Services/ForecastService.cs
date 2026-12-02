@@ -13,7 +13,8 @@ namespace backend.Services
     public record ProductForecast(int ProductId, string Name, string Category, int Quantity, int MinStock,
         decimal Price, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Cost,
         int SoldQuantity, int InQuantity, double AvgDailySold, double? DaysToStockout,
-        DateTime? StockoutDate, int SuggestedReorder, bool NeedsReorder, IReadOnlyList<SizeForecast> Sizes);
+        DateTime? StockoutDate, int SuggestedReorder, bool NeedsReorder, DateTime? ImageUpdatedAt,
+        IReadOnlyList<SizeForecast> Sizes);
 
     public record TopProduct(int ProductId, string Name, string Category, int SoldQuantity, decimal Revenue,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Margin);
@@ -172,7 +173,7 @@ namespace backend.Services
             return new ProductForecast(p.Id, p.Name, p.Category, p.Quantity, p.MinStock, p.Price, p.Cost, soldQty, inQty,
                 Math.Round(avg, 2), toStockout is double v ? Math.Round(v, 1) : null,
                 toStockout is double s ? now.AddDays(s) : null,
-                sizes.Sum(x => x.SuggestedReorder), sizes.Any(x => x.NeedsReorder), sizes);
+                sizes.Sum(x => x.SuggestedReorder), sizes.Any(x => x.NeedsReorder), p.ImageUpdatedAt, sizes);
         }
     }
 }

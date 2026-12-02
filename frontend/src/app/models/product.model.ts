@@ -125,6 +125,7 @@ export interface ProductForecast {
   avgDailySold: number;
   daysToStockout: number | null;
   stockoutDate: string | null;
+  imageUpdatedAt: string | null;
   /** soma das sugestões dos tamanhos */
   suggestedReorder: number;
   needsReorder: boolean;
@@ -254,6 +255,10 @@ export interface TodaySales {
   date: string;
   count: number;
   pieces: number;
+  yesterdayCount: number;
+  yesterdayPieces: number;
+  /** vendas por dia nos últimos 7 dias completos; nulo sem vendas antes de hoje */
+  dailyAverage: number | null;
   latest: Sale[];
 }
 

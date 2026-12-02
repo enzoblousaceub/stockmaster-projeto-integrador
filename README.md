@@ -87,9 +87,9 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 *   O Vendedor vê só as próprias vendas; o Dono vê todas.
 
 ### 2. Início (Dono e Consulta)
-*   **Hoje** (Dono): vendas e peças vendidas no dia.
+*   **Hoje** (Dono): vendas e peças vendidas no dia, ontem e a média por dia dos últimos 7 dias completos.
 *   **Precisa repor:** tamanhos esgotados ou no mínimo.
-*   **Estoque:** total de peças e valor a preço de venda. O custo aparece só para o Dono.
+*   **Vai acabar logo:** tamanhos ainda acima do mínimo que, pelo ritmo de vendas dos últimos 30 dias, acabam em até 14 dias.
 *   Atalhos do Dono: registrar venda, chegou mercadoria e cadastrar produto.
 *   O Vendedor não tem essa tela: ao entrar, vai direto para **Vender**.
 
@@ -102,7 +102,7 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 
 ### 4. Cadastro e edição (Dono)
 *   Nome, marca, tipo de peça, preço de venda, custo, observações, grade, quantidades e o "avisar com" (estoque mínimo) de cada tamanho.
-*   **Foto:** tirada na hora ou da galeria. O navegador reduz e converte para JPEG antes de enviar. A API aceita JPEG, PNG ou WebP até 2 MB, confere o tipo pelo conteúdo e guarda no PostgreSQL (o disco do Render é temporário).
+*   **Foto:** tirada na hora ou da galeria. O navegador reduz e converte para JPEG antes de enviar e mostra a prévia como `data:`, porque a CSP do site não aceita imagens `blob:`. A API aceita JPEG, PNG ou WebP até 2 MB, confere o tipo pelo conteúdo e guarda no PostgreSQL (o disco do Render é temporário).
 *   A quantidade pode ser corrigida na edição: a diferença entra no histórico como **Ajuste**. Se uma venda mudar o saldo enquanto a tela está aberta, **a edição não apaga a venda**: o sistema mantém o saldo atual ou avisa do conflito.
 *   Tirar um tamanho que ainda tem peças faz essas peças saírem do estoque como Ajuste.
 
@@ -113,7 +113,7 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 *   A **conferência** (informar o saldo contado) e o **ajuste rápido** existem na API, só para Admin, mas **ainda não têm tela**.
 
 ### 6. Relatórios (Dono e Consulta)
-*   Período de 7, 30 ou 90 dias: entradas, saídas, vendas estimadas e estoque a preço de venda. Custo e margem só para o Dono.
+*   Período de 7, 30 ou 90 dias: entradas, saídas e vendas estimadas. Custo e margem só para o Dono. O valor do estoque (a custo e a preço de venda) não aparece na tela por enquanto, mas a API continua calculando.
 *   Os totais e o gráfico usam o mesmo critério: contam também os produtos já excluídos e ignoram ajustes e vendas desfeitas.
 *   Perda e uso interno contam como saída, mas não como venda: ficam fora da receita, da margem e dos mais vendidos.
 *   Gráfico diário, **reposição sugerida**, **mais vendidos**, **parados**, previsão dos demais produtos e últimas movimentações.

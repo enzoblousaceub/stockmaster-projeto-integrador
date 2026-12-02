@@ -30,9 +30,6 @@
           <div class="kpi"><span class="kpi-label">Vendas estimadas</span><span class="kpi-value num">{{ r.revenueEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">pelo preço do dia da venda</span></div>
           @if (auth.seesCost()) {
             <div class="kpi"><span class="kpi-label">Margem estimada</span><span class="kpi-value num">{{ r.marginEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">preço − custo das vendas</span></div>
-            <div class="kpi"><span class="kpi-label">Estoque a custo</span><span class="kpi-value num">{{ r.stockAtCost | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">{{ r.stockAtPrice | currency: 'BRL' : 'symbol' : '1.0-0' }} a preço de venda</span></div>
-          } @else {
-            <div class="kpi"><span class="kpi-label">Estoque</span><span class="kpi-value num">{{ r.stockAtPrice | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">a preço de venda</span></div>
           }
         </section>
         @if (r.soldWithoutPrice > 0) {
