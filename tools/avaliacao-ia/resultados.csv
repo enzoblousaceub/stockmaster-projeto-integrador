@@ -1,0 +1,164 @@
+id,tipo_correto,tipo_ia,tipo_acertou,genero_correto,genero_ia,genero_acertou,cor_original,cor_ia,cor_acertou,nome_ia,status,erro,modelo
+59463,Anel,Anel,1,Feminino,Feminino,1,Silver,Prata,1,Anel com aplique de coração,ok,,gemini-flash-lite-latest
+48931,Anel,Anel,1,Feminino,Feminino,1,Silver,Prata,1,Anel com detalhe esférico,ok,,gemini-flash-lite-latest
+31729,Blazer,Blazer,1,Masculino,Masculino,1,Blue,Azul,1,Blazer masculino liso,ok,,gemini-flash-lite-latest
+31733,Blazer,Terno,0,Masculino,Masculino,1,Black,Preto,1,Terno masculino social,ok,,gemini-flash-lite-latest
+31742,Blazer,Blazer,1,Masculino,Masculino,1,Black,Preto,1,Blazer social preto,ok,,gemini-flash-lite-latest
+57266,Bolsa,Bolsa,1,Feminino,Feminino,1,Maroon,Vermelho,n/a,Bolsa de ombro com bolsos frontais,ok,,gemini-flash-lite-latest
+52817,Brinco,Brinco,1,Feminino,Feminino,1,Red,Dourado,0,Brinco pendente com pedra,ok,,gemini-flash-lite-latest
+43842,Brinco,Brinco,1,Feminino,Feminino,1,Black,Dourado,0,Brinco de argola com pingente,ok,,gemini-flash-lite-latest
+43844,Brinco,Brinco,1,Feminino,Feminino,1,Gold,Dourado,1,Brinco dourado com pedra,ok,,gemini-flash-lite-latest
+17384,Cachecol,Cachecol,1,Masculino,Unissex,0,Cream,Estampado,0,Cachecol xadrez com franjas,ok,,gemini-flash-lite-latest
+13810,Cachecol,Cachecol,1,Masculino,Unissex,0,White,Multicolorido,0,Cachecol de tricô degradê,ok,,gemini-flash-lite-latest
+57409,Calcinha,Calcinha,1,Feminino,Feminino,1,Off White,Bege,1,Calcinha de renda,ok,,gemini-flash-lite-latest
+59695,Calcinha,Calcinha,1,Feminino,Feminino,1,Pink,Rosa,1,Calcinha de renda,ok,,gemini-flash-lite-latest
+2112,Calça,Calça,1,Feminino,Feminino,1,Black,Preto,1,Calça corsário lisa,ok,,gemini-flash-lite-latest
+15123,Calça,Calça,1,Masculino,Masculino,1,Grey,Cinza,1,Calça social cinza,ok,,gemini-flash-lite-latest
+28804,Calça jeans,Calça jeans,1,Masculino,Masculino,1,Blue,Azul,1,Calça jeans reta,ok,,gemini-flash-lite-latest
+2838,Camiseta,Camiseta,1,Masculino,Masculino,1,Blue,Estampado,0,Camiseta estampada gola careca,ok,,gemini-flash-lite-latest
+22479,Camiseta,Camiseta,1,Masculino,Masculino,1,Black,Estampado,0,Camiseta com estampa frontal,ok,,gemini-flash-lite-latest
+54992,Cardigã,Colete,0,Feminino,Feminino,1,Beige,Estampado,0,Colete estampado aberto,ok,,gemini-flash-lite-latest
+21163,Cardigã,Colete,0,Feminino,Feminino,1,Grey,Cinza,1,Colete cinza com decote em V,ok,,gemini-flash-lite-latest
+35115,Carteira,Carteira,1,Masculino,Masculino,1,Black,Preto,1,Carteira masculina lisa,ok,,gemini-flash-lite-latest
+51879,Carteira,Carteira,1,Feminino,Feminino,1,Pink,Rosa,1,Carteira matelassê com tachas,ok,,gemini-flash-lite-latest
+12439,Chapéu,Gorro,0,Unissex,Unissex,1,Red,Vermelho,1,Gorro liso com dobra,ok,,gemini-flash-lite-latest
+17533,Chapéu,Gorro,0,Unissex,Unissex,1,Black,Preto,1,Gorro Adidas com dobra,ok,,gemini-flash-lite-latest
+12440,Chapéu,Gorro,0,Unissex,Unissex,1,Black,Preto,1,Gorro de tricô liso,ok,,gemini-flash-lite-latest
+19873,Chinelo,Chinelo,1,Masculino,Unissex,0,Navy Blue,Estampado,0,Chinelo estampado com tiras bicolores,ok,,gemini-flash-lite-latest
+24178,Chinelo,Chinelo,1,Masculino,Unissex,0,Black,Estampado,0,Chinelo estampado,ok,,gemini-flash-lite-latest
+44591,Cinto,Cinto,1,Masculino,Masculino,1,Black,Preto,1,Cinto de couro com fivela metálica,ok,,gemini-flash-lite-latest
+58589,Colar,Colar,1,Feminino,Feminino,1,Orange,Laranja,1,Colar longo liso,ok,,gemini-flash-lite-latest
+44375,Colete,Colete,1,Feminino,Feminino,1,Blue,Azul-marinho,0,Colete jeans feminino,ok,,gemini-flash-lite-latest
+51319,Corta-vento,Corta-vento,1,Unissex,Masculino,0,Black,Preto,1,Capa de chuva com capuz,ok,,gemini-flash-lite-latest
+59104,Corta-vento,Jaqueta,0,Masculino,Masculino,1,Brown,Cinza,0,Jaqueta com capuz e detalhes,ok,,gemini-flash-lite-latest
+58526,Corta-vento,Corta-vento,1,Masculino,Masculino,1,Blue,Azul-marinho,0,Jaqueta corta-vento com capuz,ok,,gemini-flash-lite-latest
+59103,Corta-vento,Jaqueta,0,Masculino,Masculino,1,Olive,Verde,n/a,Jaqueta com capuz,ok,,gemini-flash-lite-latest
+50599,Cueca,Sunga,0,Masculino,Masculino,1,Navy Blue,Azul-marinho,1,Sunga lisa com elástico,ok,,gemini-flash-lite-latest
+52257,Cueca,Cueca,1,Masculino,Masculino,1,Red,Vermelho,1,Cueca boxer com elástico,ok,,gemini-flash-lite-latest
+32118,Cueca,Cueca,1,Masculino,Masculino,1,Olive,Verde,n/a,Cueca slip Playboy,ok,,gemini-flash-lite-latest
+11155,Gravata,Gravata,1,Masculino,Masculino,1,Black,Estampado,0,Gravata estampada xadrez,ok,,gemini-flash-lite-latest
+25032,Jaqueta,Moletom,0,Masculino,Unissex,0,Black,Preto,1,Moletom com capuz e zíper,ok,,gemini-flash-lite-latest
+12532,Jaqueta,Jaqueta,1,Feminino,Feminino,1,Black,Preto,1,Jaqueta com zíper e capuz,ok,,gemini-flash-lite-latest
+16220,Jaqueta,Jaqueta,1,Masculino,Masculino,1,Black,Preto,1,Jaqueta esportiva preta com zíper,ok,,gemini-flash-lite-latest
+39133,Legging,Calça jeans,0,Feminino,Feminino,1,Blue,Azul,1,Calça jeans skinny azul,ok,,gemini-flash-lite-latest
+51614,Legging,Legging,1,Feminino,Feminino,1,White,Branco,1,Calça legging lisa,ok,,gemini-flash-lite-latest
+19544,Luva,Luva,1,Masculino,Unissex,0,Green,Preto,0,Luva lisa,ok,,gemini-flash-lite-latest
+19542,Luva,Luva,1,Masculino,Unissex,0,Blue,Azul-marinho,0,Luva de tricô lisa,ok,,gemini-flash-lite-latest
+57079,Macacão,Macacão,1,Feminino,Feminino,1,Blue,Estampado,0,Macacão curto de alças finas,ok,,gemini-flash-lite-latest
+43675,Macacão,Macacão,1,Feminino,Feminino,1,Pink,Estampado,0,Macacão curto estampado listrado,ok,,gemini-flash-lite-latest
+36383,Meia,Meia,1,Masculino,Unissex,0,Grey,Estampado,0,Meia estampada cano longo,ok,,gemini-flash-lite-latest
+55316,Meia,Meia,1,Masculino,Unissex,0,Grey,Estampado,0,Meia estampada cano médio,ok,,gemini-flash-lite-latest
+43569,Mochila,Mochila,1,Unissex,Unissex,1,Black,Preto,1,Mochila casual preta,ok,,gemini-flash-lite-latest
+1556,Mochila,Mochila,1,Unissex,Unissex,1,Black,Multicolorido,0,Mochila Quechua esportiva,ok,,gemini-flash-lite-latest
+29064,Mochila,Tênis,0,Masculino,Unissex,0,Black,Multicolorido,0,Tênis esportivo detalhado,ok,,gemini-flash-lite-latest
+9684,Moletom,Moletom,1,Masculino,Masculino,1,Grey,Cinza,1,Moletom com capuz cinza,ok,,gemini-flash-lite-latest
+27385,Pijama,Camiseta,0,Masculino,Masculino,1,Black,Preto,1,Camiseta gola careca lisa,ok,,gemini-flash-lite-latest
+36269,Pijama,Conjunto,0,Feminino,Feminino,1,White,Estampado,0,Conjunto regata e short,ok,,gemini-flash-lite-latest
+43471,Pijama,Blusa,0,Feminino,Feminino,1,Black,Estampado,0,Blusa feminina estampada,ok,,gemini-flash-lite-latest
+48737,Pulseira,Pulseira,1,Masculino,Unissex,0,Steel,Prata,n/a,Pulseira de elos,ok,,gemini-flash-lite-latest
+48569,Pulseira,Pulseira,1,Feminino,Unissex,0,Black,Preto,1,Pulseira com pingente redondo,ok,,gemini-flash-lite-latest
+38504,Saia,Saia,1,Infantil,Feminino,0,Navy Blue,Azul,1,Saia jeans curta,ok,,gemini-flash-lite-latest
+40433,Saia,Saia,1,Feminino,Feminino,1,Multi,Estampado,1,Saia curta estampada,ok,,gemini-flash-lite-latest
+6136,Sandália,Sandália,1,Unissex,Unissex,1,Brown,Marrom,1,Sandália esportiva com tiras,ok,,gemini-flash-lite-latest
+26707,Sandália,Sandália,1,Masculino,Feminino,0,Black,Estampado,0,Sandália com tiras e fecho de velcro,ok,,gemini-flash-lite-latest
+47587,Sapatilha,Sandália,0,Feminino,Feminino,1,Brown,Marrom,1,Sandália rasteira com tiras trançadas,ok,,gemini-flash-lite-latest
+13645,Sapatilha,Chinelo,0,Feminino,Unissex,0,Brown,Marrom,1,Chinelo de dedo simples,ok,,gemini-flash-lite-latest
+26181,Sapatilha,Sandália,0,Feminino,Feminino,1,Silver,Prata,1,Sandália salto baixo de dedo,ok,,gemini-flash-lite-latest
+45815,Sapato,Sandália,0,Feminino,Feminino,1,Orange,Marrom,0,Sandália rasteira com tiras finas,ok,,gemini-flash-lite-latest
+41729,Sapato,Sandália,0,Feminino,Feminino,1,Red,Vermelho,1,Sandália de salto alto com tiras,ok,,gemini-flash-lite-latest
+39618,Sapato,Sandália,0,Feminino,Feminino,1,Blue,Azul,1,Sandália salto alto com laço,ok,,gemini-flash-lite-latest
+10004,Short,Bermuda,0,Masculino,Masculino,1,Grey,Preto,0,Bermuda esportiva lisa,ok,,gemini-flash-lite-latest
+6564,Short,Bermuda,0,Masculino,Masculino,1,Blue,Cinza,0,Bermuda Nike T90,ok,,gemini-flash-lite-latest
+23668,Suéter,Jaqueta,0,Masculino,Masculino,1,Black,Preto,1,Jaqueta com capuz preta,ok,,gemini-flash-lite-latest
+11928,Tênis,Tênis,1,Feminino,Unissex,0,White,Branco,1,Tênis esportivo com detalhes em amarelo,ok,,gemini-flash-lite-latest
+42031,Tênis,Tênis,1,Masculino,Unissex,0,Blue,Multicolorido,0,Tênis esportivo azul e branco,ok,,gemini-flash-lite-latest
+46090,Tênis,Tênis,1,Masculino,Unissex,0,Black,Preto,1,Tênis esportivo para os dedos,ok,,gemini-flash-lite-latest
+39232,Vestido,Vestido,1,Feminino,Feminino,1,Blue,Estampado,0,Vestido sem mangas estampado,ok,,gemini-flash-lite-latest
+38842,Vestido,Vestido,1,Feminino,Feminino,1,Purple,Roxo,1,Vestido midi liso,ok,,gemini-flash-lite-latest
+43643,Vestido,Vestido,1,Feminino,Feminino,1,Magenta,Roxo,n/a,Vestido com alça e cinto,ok,,gemini-flash-lite-latest
+17602,Óculos,Óculos,1,Unissex,Unissex,1,Brown,Preto,0,Óculos de sol esportivo,ok,,gemini-flash-lite-latest
+16875,Óculos,Óculos,1,Feminino,Feminino,1,Black,Prata,0,Óculos de sol grande,ok,,gemini-flash-lite-latest
+59461,Anel,Brinco,0,Feminino,Feminino,1,Silver,Prata,1,Brinco cravejado,ok,,gemini-flash-lite-latest
+48929,Anel,Anel,1,Feminino,Feminino,1,Silver,Prata,1,Anel com pedrarias,ok,,gemini-flash-lite-latest
+31161,Blazer,Cardigã,0,Infantil,Unissex,0,Navy Blue,Azul-marinho,1,Cardigã aberto liso,ok,,gemini-flash-lite-latest
+17130,Bolsa,Bolsa,1,Feminino,Feminino,1,Black,Preto,1,Bolsa de mão preta,ok,,gemini-flash-lite-latest
+25294,Bolsa,Bolsa,1,Feminino,Feminino,1,Navy Blue,Azul-marinho,1,Bolsa de mão azul-marinho,ok,,gemini-flash-lite-latest
+33429,Bolsa,Bolsa,1,Feminino,Feminino,1,Teal,Verde,n/a,Bolsa com laço frontal,ok,,gemini-flash-lite-latest
+19973,Boné,Gorro,0,Masculino,Unissex,0,Grey,Cinza,1,Gorro de tricô liso,ok,,gemini-flash-lite-latest
+13162,Boné,Boné,1,Unissex,Unissex,1,White,Branco,1,Boné Puma branco,ok,,gemini-flash-lite-latest
+3436,Boné,Boné,1,Unissex,Unissex,1,Red,Vermelho,1,Boné aba curva com bordado frontal,ok,,gemini-flash-lite-latest
+49793,Boné,Boné,1,Masculino,Unissex,0,Yellow,Amarelo,1,Boné amarelo com estampa 1980,ok,,gemini-flash-lite-latest
+46044,Brinco,Brinco,1,Feminino,Feminino,1,Gold,Prata,0,Brinco de prata em formato de flor,ok,,gemini-flash-lite-latest
+14724,Cachecol,Cachecol,1,Unissex,Unissex,1,Black,Estampado,0,Cachecol listrado,ok,,gemini-flash-lite-latest
+13531,Cachecol,Cachecol,1,Masculino,Unissex,0,Black,Estampado,0,Cachecol de tricot listrado,ok,,gemini-flash-lite-latest
+51053,Calcinha,Biquíni,0,Feminino,Feminino,1,Green,Dourado,0,Biquíni calcinha string,ok,,gemini-flash-lite-latest
+28884,Calcinha,Calcinha,1,Feminino,Feminino,1,Pink,Vermelho,0,Calcinha lisa,ok,,gemini-flash-lite-latest
+39792,Calça,Calça,1,Masculino,Masculino,1,Brown,Bege,0,Calça social lisa,ok,,gemini-flash-lite-latest
+2118,Calça,Calça,1,Masculino,Unissex,0,Black,Preto,1,Calça lisa preta,ok,,gemini-flash-lite-latest
+44816,Calça jeans,Calça jeans,1,Feminino,Feminino,1,Blue,Azul,1,Calça jeans skinny lavagem clara,ok,,gemini-flash-lite-latest
+11330,Calça jeans,Calça jeans,1,Masculino,Masculino,1,Blue,Azul-marinho,0,Calça jeans masculina,ok,,gemini-flash-lite-latest
+46905,Calça jeans,Calça jeans,1,Masculino,Masculino,1,Navy Blue,Azul-marinho,1,Calça jeans masculina,ok,,gemini-flash-lite-latest
+20188,Camisa,Camisa,1,Masculino,Masculino,1,Grey,Cinza,1,Camisa de botão cinza,ok,,gemini-flash-lite-latest
+33236,Camisa,Camisa,1,Masculino,Masculino,1,Grey,Estampado,0,Camisa manga curta xadrez,ok,,gemini-flash-lite-latest
+40260,Camisa,Camisa,1,Masculino,Masculino,1,Blue,Estampado,0,Camisa xadrez de manga curta,ok,,gemini-flash-lite-latest
+11104,Camisa,Camisa,1,Masculino,Masculino,1,Black,Branco,0,Camisa social de manga longa,ok,,gemini-flash-lite-latest
+2052,Camiseta,Camiseta,1,Masculino,Masculino,1,Brown,Marrom,1,Camiseta gola careca estampada,ok,,gemini-flash-lite-latest
+16639,Camiseta,Camiseta,1,Masculino,Masculino,1,Orange,Laranja,1,Camiseta com estampa frontal,ok,,gemini-flash-lite-latest
+51455,Cardigã,Cardigã,1,Feminino,Feminino,1,Pink,Estampado,0,Bolero manga curta estampado,ok,,gemini-flash-lite-latest
+58507,Cardigã,Cropped,0,Feminino,Feminino,1,White,Estampado,0,Cropped estampado com mangas curtas,ok,,gemini-flash-lite-latest
+14857,Carteira,Carteira,1,Feminino,Unissex,0,Olive,Marrom,n/a,Carteira com fecho de zíper,ok,,gemini-flash-lite-latest
+47432,Carteira,Carteira,1,Feminino,Unissex,0,Brown,Marrom,1,Carteira de couro,ok,,gemini-flash-lite-latest
+49809,Chinelo,Chinelo,1,Feminino,Unissex,0,White,Estampado,0,Chinelo estampado,ok,,gemini-flash-lite-latest
+40784,Chinelo,Chinelo,1,Masculino,Unissex,0,Blue,Azul,1,Chinelo de dedo estampado,ok,,gemini-flash-lite-latest
+28590,Cinto,Cinto,1,Masculino,Masculino,1,Black,Preto,1,Cinto de couro liso com fivela prateada,ok,,gemini-flash-lite-latest
+14828,Cinto,Pulseira,0,Masculino,Unissex,0,Black,Preto,1,Pulseira de couro com fecho metálico,ok,,gemini-flash-lite-latest
+8111,Cinto,Cinto,1,Masculino,Unissex,0,Blue,Azul,1,Cinto azul claro com fivela prateada,ok,,gemini-flash-lite-latest
+54875,Colar,Colar,1,Feminino,Feminino,1,Brown,Multicolorido,0,Colar com pingente grande,ok,,gemini-flash-lite-latest
+54857,Colar,Colar,1,Feminino,Feminino,1,Gold,Dourado,1,Colar com pingentes,ok,,gemini-flash-lite-latest
+48332,Colar,Colar,1,Feminino,Feminino,1,Gold,Dourado,1,Colar corrente dourado,ok,,gemini-flash-lite-latest
+42583,Colete,Colete,1,Infantil,Unissex,0,Navy Blue,Preto,0,Colete de tricô liso,ok,,gemini-flash-lite-latest
+42582,Colete,Colete,1,Infantil,Masculino,0,White,Branco,1,Colete matelassê com zíper,ok,,gemini-flash-lite-latest
+8581,Colete,Colete,1,Masculino,Masculino,1,Black,Preto,1,Colete social alfaiataria,ok,,gemini-flash-lite-latest
+15784,Cueca,Cueca,1,Masculino,Masculino,1,Brown,Marrom,1,Cueca slip lisa,ok,,gemini-flash-lite-latest
+12467,Gravata,Gravata,1,Masculino,Masculino,1,Brown,Estampado,0,Gravata listrada,ok,,gemini-flash-lite-latest
+50309,Gravata,Gravata,1,Masculino,Masculino,1,Maroon,Vermelho,n/a,Gravata lisa,ok,,gemini-flash-lite-latest
+18768,Gravata,Gravata,1,Masculino,Masculino,1,Navy Blue,Cinza,0,Gravata lisa,ok,,gemini-flash-lite-latest
+13092,Jaqueta,Jaqueta,1,Masculino,Masculino,1,White,Branco,1,Jaqueta esportiva com zíper,ok,,gemini-flash-lite-latest
+39327,Legging,Legging,1,Infantil,Infantil,1,Green,Verde,1,Calça legging lisa,ok,,gemini-flash-lite-latest
+49759,Legging,Legging,1,Feminino,Feminino,1,Red,Vermelho,1,Legging lisa,ok,,gemini-flash-lite-latest
+37555,Luva,Short,0,Infantil,Infantil,1,Pink,Rosa,1,Short infantil liso,ok,,gemini-flash-lite-latest
+37579,Luva,Luva,1,Infantil,Infantil,1,White,Branco,1,Luva infantil estampada,ok,,gemini-flash-lite-latest
+48523,Macacão,Macacão,1,Feminino,Feminino,1,Magenta,Rosa,n/a,Macacão curto com babados,ok,,gemini-flash-lite-latest
+57812,Macacão,Macacão,1,Feminino,Feminino,1,Brown,Verde,0,Macacão tomara que caia liso,ok,,gemini-flash-lite-latest
+58305,Meia,Meia,1,Masculino,Unissex,0,Olive,Verde,n/a,Meia longa lisa,ok,,gemini-flash-lite-latest
+18591,Meia,Meia,1,Masculino,Unissex,0,White,Branco,1,Meia Puma cano médio,ok,,gemini-flash-lite-latest
+21269,Mochila,Mochila,1,Unissex,Unissex,1,Black,Preto,1,Mochila casual com bolsos,ok,,gemini-flash-lite-latest
+20211,Moletom,Jaqueta,0,Feminino,Feminino,1,Green,Verde,1,Jaqueta com capuz lisa,ok,,gemini-flash-lite-latest
+23136,Moletom,Casaco,0,Feminino,Feminino,1,Blue,Azul,1,Casaco felpudo gola alta liso,ok,,gemini-flash-lite-latest
+16911,Moletom,Camiseta,0,Masculino,Masculino,1,White,Branco,1,Camiseta manga longa estampada,ok,,gemini-flash-lite-latest
+56231,Pijama,Conjunto,0,Masculino,Masculino,1,Grey,Cinza,1,Conjunto moletom com capuz e calça,ok,,gemini-flash-lite-latest
+46060,Pulseira,Pulseira,1,Feminino,Feminino,1,Gold,Dourado,1,Pulseira dourada com detalhes brilhantes,ok,,gemini-flash-lite-latest
+58622,Pulseira,Pulseira,1,Feminino,Feminino,1,Beige,Multicolorido,0,Pulseira de miçangas,ok,,gemini-flash-lite-latest
+45143,Relógio,Relógio,1,Masculino,Unissex,0,Silver,Prata,1,Relógio de pulso metálico,ok,,gemini-flash-lite-latest
+51650,Relógio,Relógio,1,Masculino,Unissex,0,Brown,Marrom,1,Relógio de pulso metálico,ok,,gemini-flash-lite-latest
+31861,Relógio,Relógio,1,Masculino,Unissex,0,Black,Preto,1,Relogio de pulso com pulseira de couro,ok,,gemini-flash-lite-latest
+56344,Relógio,Relógio,1,Masculino,Unissex,0,Brown,Marrom,1,Relógio de pulso quadrado,ok,,gemini-flash-lite-latest
+12839,Saia,Saia,1,Feminino,Infantil,0,Black,Estampado,0,Saia infantil rodada com laço,ok,,gemini-flash-lite-latest
+11260,Saia,Saia,1,Feminino,Feminino,1,Green,Verde,1,Saia curta lisa,ok,,gemini-flash-lite-latest
+9012,Sandália,Sandália,1,Masculino,Unissex,0,Grey,Preto,0,Sandália de tiras ajustáveis,ok,,gemini-flash-lite-latest
+47176,Sandália,Chinelo,0,Masculino,Masculino,1,Black,Preto,1,Chinelo dedo liso,ok,,gemini-flash-lite-latest
+10309,Sapatilha,Chinelo,0,Feminino,Unissex,0,White,Branco,1,Chinelo dedo liso,ok,,gemini-flash-lite-latest
+44941,Sapato,Sapato,1,Masculino,Masculino,1,Black,Preto,1,Sapato social liso,ok,,gemini-flash-lite-latest
+35437,Short,Short,1,Infantil,Feminino,0,Black,Preto,1,Short jeans,ok,,gemini-flash-lite-latest
+22814,Short,Bermuda,0,Masculino,Masculino,1,Navy Blue,Azul-marinho,1,Bermuda moletom com bolso,ok,,gemini-flash-lite-latest
+27141,Sutiã,Sutiã,1,Feminino,Feminino,1,Beige,Bege,1,Sutiã liso bege,ok,,gemini-flash-lite-latest
+51049,Sutiã,Sutiã,1,Feminino,Feminino,1,Maroon,Roxo,n/a,Sutiã liso com alças ajustáveis,ok,,gemini-flash-lite-latest
+50977,Sutiã,Sutiã,1,Feminino,Feminino,1,Beige,Bege,1,Sutiã com renda,ok,,gemini-flash-lite-latest
+57319,Sutiã,Sutiã,1,Feminino,Feminino,1,Cream,Amarelo,0,Sutiã com bojo texturizado,ok,,gemini-flash-lite-latest
+11529,Suéter,Suéter,1,Masculino,Masculino,1,Grey,Estampado,0,Suéter com blocos de cor,ok,,gemini-flash-lite-latest
+20220,Suéter,Camiseta,0,Masculino,Masculino,1,Navy Blue,Azul-marinho,1,Camiseta gola V lisa,ok,,gemini-flash-lite-latest
+9874,Suéter,Colete,0,Masculino,Masculino,1,Navy Blue,Azul-marinho,1,Colete de tricô decote V,ok,,gemini-flash-lite-latest
+3566,Tênis,Tênis,1,Masculino,Unissex,0,White,Branco,1,Tênis esportivo Adidas,ok,,gemini-flash-lite-latest
+57056,Vestido,Vestido,1,Feminino,Feminino,1,Cream,Branco,1,Vestido com alça fina e estampa,ok,,gemini-flash-lite-latest
+50211,Óculos,Óculos,1,Feminino,Feminino,1,Purple,Roxo,1,Óculos de sol escuros,ok,,gemini-flash-lite-latest
+23716,Óculos,Óculos,1,Masculino,Unissex,0,Gold,Dourado,1,Óculos de sol aviador,ok,,gemini-flash-lite-latest

@@ -60,3 +60,5 @@
   padding: 10px var(--sm-gutter); background: linear-gradient(to top, var(--sm-bg) 70%, transparent);
 }
 @media (min-width: 900px) { .savebar { position: sticky; bottom: 0; padding: 14px 0 20px; } }
+
+.ai-tag { margin-left: 6px; font-size: 0.8125rem; font-weight: 700; color: var(--sm-primary); }

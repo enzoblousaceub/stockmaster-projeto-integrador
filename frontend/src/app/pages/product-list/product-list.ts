@@ -72,6 +72,11 @@ export class ProductListComponent {
   }
 
   /** Resumo da grade para a linha: "38 a 46, Jeans e Sarja" ou "Tamanho único". */
+  /** "Masculino · Preto" (só o que foi informado). */
+  attrs(p: { gender?: string | null; color?: string | null }): string {
+    return [p.gender, p.color].filter((v) => !!v).join(' · ');
+  }
+
   gridText(p: Product): string {
     if (isSingle(p)) return 'Tamanho único';
     const sizes = [...new Set(p.variants.map((v) => v.size))];

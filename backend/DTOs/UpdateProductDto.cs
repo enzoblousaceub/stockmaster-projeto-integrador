@@ -15,6 +15,13 @@ namespace backend.DTOs
         [MaxLength(100)]
         public string Category { get; set; } = string.Empty;
 
+        [MaxLength(20)]
+        [Gender]
+        public string? Gender { get; set; }
+
+        [MaxLength(50)]
+        public string? Color { get; set; }
+
         /// <summary>Marca (opcional), ex.: Calvin Klein.</summary>
         [MaxLength(100)]
         public string? Brand { get; set; }

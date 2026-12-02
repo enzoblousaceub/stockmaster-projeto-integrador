@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace backend.Tests;
 
-public record ProductResponse(int Id, string Name, string? Description, string Category,
+public record ProductResponse(int Id, string Name, string? Description, string Category, string? Gender, string? Color,
     int Quantity, decimal Price, int MinStock, DateTime CreatedAt, DateTime UpdatedAt);
 
 public record StatsResponse(int TotalProducts, int TotalItems, decimal TotalValue,
@@ -139,5 +139,48 @@ public class ProductsApiTests : IClassFixture<ApiFactory>
     {
         var cats = await _client.GetFromJsonAsync<List<string>>("/api/products/categories");
         Assert.Equal(cats!.Distinct().OrderBy(c => c).ToList(), cats);
+    }
+
+    [Fact]
+    public async Task Create_PersistsGenderAndColor_AndNormalizesBlank()
+    {
+        var resp = await _client.PostAsJsonAsync("/api/products", new
+        {
+            name = "Camiseta", description = "d", category = "Camiseta", gender = "Feminino", color = " Rosa ",
+            quantity = 1, price = 10m, minStock = 0
+        });
+        Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+        var p = (await resp.Content.ReadFromJsonAsync<ProductResponse>())!;
+        Assert.Equal("Feminino", p.Gender);
+        Assert.Equal("Rosa", p.Color);
+
+        var put = await _client.PutAsJsonAsync($"/api/products/{p.Id}", new
+        {
+            name = "Camiseta", description = "d", category = "Camiseta", gender = "", color = "  ",
+            quantity = 1, price = 10m, minStock = 0
+        });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        var updated = (await put.Content.ReadFromJsonAsync<ProductResponse>())!;
+        Assert.Null(updated.Gender);
+        Assert.Null(updated.Color);
+    }
+
+    [Fact]
+    public async Task Create_RejectsUnknownGender()
+    {
+        var resp = await _client.PostAsJsonAsync("/api/products", new
+        {
+            name = "X", category = "Camiseta", gender = "Alienigena", quantity = 1, price = 1m, minStock = 0
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Taxonomy_ReturnsClosedLists()
+    {
+        var t = await _client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/products/taxonomy");
+        Assert.Contains("Masculino", t.GetProperty("genders").EnumerateArray().Select(x => x.GetString()));
+        Assert.Contains("Camiseta", t.GetProperty("types").EnumerateArray().Select(x => x.GetString()));
+        Assert.Contains("Preto", t.GetProperty("colors").EnumerateArray().Select(x => x.GetString()));
     }
 }

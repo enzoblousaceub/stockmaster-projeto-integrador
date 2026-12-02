@@ -32,8 +32,19 @@
             @if (imagePreview()) {
               <button type="button" class="btn btn-ghost danger" (click)="clearImage()">Remover foto</button>
             }
+            @if (!isEdit() && analyzable()) {
+              <button type="button" class="btn btn-outline" id="btn-photo" [disabled]="analyzing()" (click)="fillFromPhoto()">
+                <mat-icon aria-hidden="true">{{ analyzing() ? 'hourglass_top' : 'auto_awesome' }}</mat-icon>
+                <span>{{ analyzing() ? 'Analisando foto…' : 'Preencher pela foto' }}</span>
+              </button>
+            }
           </div>
         </div>
+        @if (!isEdit() && analyzable()) {
+          <p class="help muted" role="status" aria-live="polite">
+            {{ analyzing() ? 'Isso leva alguns segundos.' : 'Sugere nome, tipo, gênero e cor. Fotografe uma peça por vez, em fundo limpo e com boa luz.' }}
+          </p>
+        }
         @if (imageBusy()) { <p class="muted" role="status">Preparando a foto…</p> }
         @if (imageError()) { <p class="err" role="alert">{{ imageError() }}</p> }
       </section>
@@ -42,9 +53,9 @@
       <section class="block" aria-labelledby="data-title">
         <h2 class="block-title" id="data-title">Dados da peça</h2>
         <div class="field">
-          <label for="f-name">Nome</label>
+          <label for="f-name">Nome @if (aiFilled().has('name')) { <span class="ai-tag">Sugerido por IA</span> }</label>
           <input id="f-name" class="input" [class.invalid]="submitted() && errors()['name']" maxlength="200"
-            placeholder="Ex.: Calça jeans slim preta" [value]="name()" (input)="name.set($any($event.target).value)">
+            placeholder="Ex.: Calça jeans slim preta" [value]="name()" (input)="name.set($any($event.target).value); clearAi('name')">
           @if (submitted() && errors()['name']) { <span class="err">{{ errors()['name'] }}</span> }
         </div>
         <div class="row-2">
@@ -53,11 +64,26 @@
             <input id="f-brand" class="input" maxlength="100" placeholder="Ex.: Calvin Klein" [value]="brand()" (input)="brand.set($any($event.target).value)">
           </div>
           <div class="field">
-            <label for="f-cat">Tipo de peça</label>
+            <label for="f-cat">Tipo de peça @if (aiFilled().has('category')) { <span class="ai-tag">Sugerido por IA</span> }</label>
             <input id="f-cat" class="input" list="cat-list" maxlength="100" [class.invalid]="submitted() && errors()['category']"
-              placeholder="Ex.: Calças" [value]="category()" (input)="category.set($any($event.target).value)">
+              placeholder="Ex.: Calças" [value]="category()" (input)="category.set($any($event.target).value); clearAi('category')">
             <datalist id="cat-list">@for (c of categories(); track c) { <option [value]="c"></option> }</datalist>
             @if (submitted() && errors()['category']) { <span class="err">{{ errors()['category'] }}</span> }
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="f-gender">Gênero <span class="opt">(opcional)</span> @if (aiFilled().has('gender')) { <span class="ai-tag">Sugerido por IA</span> }</label>
+            <select #g id="f-gender" class="input" [value]="gender()" (change)="gender.set(g.value); clearAi('gender')">
+              <option value="">Não informado</option>
+              @for (o of genders(); track o) { <option [value]="o" [selected]="o === gender()">{{ o }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-color">Cor <span class="opt">(opcional)</span> @if (aiFilled().has('color')) { <span class="ai-tag">Sugerido por IA</span> }</label>
+            <input id="f-color" class="input" list="color-list" maxlength="50" placeholder="Ex.: Preto"
+              [value]="color()" (input)="color.set($any($event.target).value); clearAi('color')">
+            <datalist id="color-list">@for (c of colors(); track c) { <option [value]="c"></option> }</datalist>
           </div>
         </div>
         <div class="row-2">
@@ -75,9 +101,9 @@
           </div>
         </div>
         <div class="field">
-          <label for="f-desc">Observações <span class="opt">(opcional)</span></label>
+          <label for="f-desc">Observações <span class="opt">(opcional)</span> @if (aiFilled().has('description')) { <span class="ai-tag">Sugerido por IA</span> }</label>
           <textarea id="f-desc" class="input" maxlength="500" rows="2" placeholder="Ex.: modelagem, tecido, detalhes"
-            [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
+            [value]="description()" (input)="description.set($any($event.target).value); clearAi('description')"></textarea>
         </div>
       </section>
 

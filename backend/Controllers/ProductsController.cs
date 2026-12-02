@@ -125,6 +125,18 @@ namespace backend.Controllers
                     r.v.Label, r.v.Quantity, r.v.MinStock)));
         }
 
+        // Texto vazio ou so espacos vira null (campo nao informado)
+        private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        // GET: api/products/taxonomy  (listas fechadas de vestuario usadas no formulario e pela IA)
+        [HttpGet("taxonomy")]
+        public ActionResult<object> GetTaxonomy() => Ok(new
+        {
+            genders = ClothingTaxonomy.Genders,
+            types = ClothingTaxonomy.Types,
+            colors = ClothingTaxonomy.Colors
+        });
+
         // GET: api/products/categories
         [HttpGet("categories")]
         public async Task<ActionResult<IEnumerable<string>>> GetCategories()
@@ -184,6 +196,8 @@ namespace backend.Controllers
                 Name = dto.Name,
                 Description = dto.Description,
                 Category = dto.Category,
+                Gender = ClothingTaxonomy.Match(ClothingTaxonomy.Genders, dto.Gender),
+                Color = Normalize(dto.Color),
                 Brand = Clean(dto.Brand),
                 Price = dto.Price,
                 Cost = dto.Cost,
@@ -270,6 +284,8 @@ namespace backend.Controllers
             product.Name = dto.Name;
             product.Description = dto.Description;
             product.Category = dto.Category;
+            product.Gender = ClothingTaxonomy.Match(ClothingTaxonomy.Genders, dto.Gender);
+            product.Color = Normalize(dto.Color);
             product.Brand = Clean(dto.Brand);
             product.Price = dto.Price;
             product.Cost = dto.Cost;

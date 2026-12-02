@@ -78,7 +78,7 @@
                 @else { <span class="thumb"><app-garment [of]="p.category + ' ' + p.name" /></span> }
                 <div class="grow">
                   <div class="title">{{ p.name }}</div>
-                  <div class="sub">{{ p.brand ? p.brand + ', ' : '' }}{{ gridText(p) }}</div>
+                  <div class="sub">{{ p.brand ? p.brand + ', ' : '' }}{{ gridText(p) }}@if (attrs(p)) { · {{ attrs(p) }}}</div>
                   @if (alert(p); as a) {
                     @if (a.out || a.low) {
                       <div class="flags">

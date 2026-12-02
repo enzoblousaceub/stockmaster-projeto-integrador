@@ -16,6 +16,8 @@ export interface Product {
   name: string;
   description?: string;
   category: string;
+  gender?: string | null;
+  color?: string | null;
   brand?: string | null;
   /** soma dos saldos das variações */
   quantity: number;
@@ -45,6 +47,8 @@ export interface CreateProduct {
   name: string;
   description?: string;
   category: string;
+  gender?: string | null;
+  color?: string | null;
   brand?: string | null;
   price: number;
   cost: number;
@@ -265,4 +269,20 @@ export interface TodaySales {
 export interface NewSale {
   paymentMethod: PaymentMethod;
   items: { variantId: number; quantity: number }[];
+}
+
+/** Sugestão devolvida pela análise da foto (apenas sugestão; o usuário revisa antes de salvar). */
+export interface ProductSuggestion {
+  name: string;
+  description?: string | null;
+  category: string;
+  gender?: string | null;
+  color?: string | null;
+}
+
+/** Listas fechadas de vestuário (vêm do servidor, as mesmas usadas pela IA). */
+export interface Taxonomy {
+  genders: string[];
+  types: string[];
+  colors: string[];
 }

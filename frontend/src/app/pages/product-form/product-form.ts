@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ProductService } from '../../services/product.service';
 import { parseProblem } from '../../core/api-error';
+import { resizeToJpeg } from '../../core/image-resize';
 import { CreateProduct, Product, VariantInput, isSingle, productImageUrl } from '../../models/product.model';
 
 interface Cell { id?: number; quantity: number; minStock: number; }
@@ -53,6 +54,18 @@ export class ProductFormComponent {
   readonly price = computed(() => this.num(this.priceText()));
   readonly cost = computed(() => this.num(this.costText()));
   readonly description = signal('');
+  readonly gender = signal('');
+  readonly color = signal('');
+  /** listas fechadas de vestuário (as mesmas da IA), vindas do servidor */
+  readonly genders = signal<string[]>([]);
+  readonly colors = signal<string[]>([]);
+
+  // preenchimento por foto (IA): só sugere; o dono revisa antes de salvar
+  readonly analyzing = signal(false);
+  /** há uma foto nova escolhida que pode ser enviada para análise */
+  readonly analyzable = signal(false);
+  /** campos preenchidos pela IA e ainda não editados pelo dono */
+  readonly aiFilled = signal<ReadonlySet<string>>(new Set());
 
   // grade
   readonly hasGrid = signal(true);
@@ -113,7 +126,11 @@ export class ProductFormComponent {
 
   constructor() {
     this.api.getCategories().subscribe({
-      next: (list) => this.categories.set([...new Set([...list, ...DEFAULT_CATEGORIES])].sort((a, b) => a.localeCompare(b, 'pt-BR'))),
+      next: (list) => this.mergeCategories(list),
+      error: () => {}
+    });
+    this.api.getTaxonomy().subscribe({
+      next: (t) => { this.genders.set(t.genders); this.colors.set(t.colors); this.mergeCategories(t.types); },
       error: () => {}
     });
     const id = this.route.snapshot.paramMap.get('id');
@@ -121,6 +138,16 @@ export class ProductFormComponent {
       this.productId.set(+id);
       this.load(+id);
     }
+  }
+
+  /** Tipos sugeridos = os já usados no estoque + os da taxonomia + os padrões (sem repetir). */
+  private mergeCategories(extra: string[]): void {
+    const seen = new Set<string>();
+    const merged: string[] = [];
+    for (const c of [...this.categories(), ...extra]) {
+      if (!seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); merged.push(c); }
+    }
+    this.categories.set(merged.sort((a, b) => a.localeCompare(b, 'pt-BR')));
   }
 
   private key(size: string, material: string): string {
@@ -142,6 +169,8 @@ export class ProductFormComponent {
     this.name.set(p.name);
     this.brand.set(p.brand ?? '');
     this.category.set(p.category);
+    this.gender.set(p.gender ?? '');
+    this.color.set(p.color ?? '');
     this.priceText.set(this.money(p.price));
     this.costText.set(p.cost ? this.money(p.cost) : '');
     this.description.set(p.description ?? '');
@@ -243,6 +272,7 @@ export class ProductFormComponent {
       const preview = await this.toDataUrl(jpeg);
       this.imageFile = jpeg;
       this.removeImage = false;
+      this.analyzable.set(true);
       this.imagePreview.set(preview);
     } catch {
       this.imageError.set('Não deu para usar essa foto. Tente tirar outra ou escolher uma imagem JPG ou PNG.');
@@ -279,9 +309,60 @@ export class ProductFormComponent {
 
   clearImage(): void {
     this.imageFile = null;
+    this.analyzable.set(false);
     this.imagePreview.set(null);
     this.imageError.set('');
     this.removeImage = this.hadImage;
+  }
+
+  /** Marca o campo como editado pelo dono: some o selo "Sugerido por IA". */
+  clearAi(field: string): void {
+    if (!this.aiFilled().has(field)) return;
+    const next = new Set(this.aiFilled());
+    next.delete(field);
+    this.aiFilled.set(next);
+  }
+
+  /**
+   * Envia a foto escolhida para a IA e preenche nome, descrição, tipo, gênero e cor.
+   * Não mexe em marca, preço, custo nem na grade, e nada é gravado antes de o dono salvar.
+   */
+  async fillFromPhoto(): Promise<void> {
+    if (!this.imageFile || this.analyzing() || this.isEdit()) return;
+    this.analyzing.set(true);
+    try {
+      const blob = await resizeToJpeg(this.imageFile);
+      this.api.analyzeImage(blob).subscribe({
+        next: (s) => {
+          this.name.set(s.name);
+          this.description.set(s.description ?? '');
+          this.category.set(s.category);
+          this.gender.set(s.gender ?? '');
+          this.color.set(s.color ?? '');
+          this.aiFilled.set(new Set(['name', 'category', ...(s.description ? ['description'] : []), ...(s.gender ? ['gender'] : []), ...(s.color ? ['color'] : [])]));
+          this.analyzing.set(false);
+          this.snack.open('Campos preenchidos pela foto. Revise antes de cadastrar.', 'Fechar', { duration: 5000 });
+        },
+        error: (err) => this.onAnalyzeError(err)
+      });
+    } catch {
+      this.analyzing.set(false);
+      this.snack.open('Não foi possível ler esta imagem. Tente outra foto.', 'Fechar', { duration: 4000 });
+    }
+  }
+
+  private onAnalyzeError(err: unknown): void {
+    const p = parseProblem(err);
+    const msg =
+      p.status === 503 ? 'O reconhecimento por foto não está disponível. Preencha manualmente.' :
+      p.status === 422 ? 'Não consegui identificar a peça. Tente outra foto (boa luz, fundo limpo) ou preencha manualmente.' :
+      p.status === 429 ? 'Limite de análises por foto atingido. Tente novamente mais tarde.' :
+      p.status === 413 ? 'A imagem é muito grande.' :
+      p.status === 415 ? 'Formato não suportado. Use JPEG, PNG ou WebP.' :
+      p.code === 'network' ? 'Sem conexão com o servidor.' :
+      'Falha ao analisar a foto. Preencha manualmente.';
+    this.analyzing.set(false);
+    this.snack.open(msg, 'Fechar', { duration: 6000 });
   }
 
   private syncImage(product: Product): Observable<boolean> {
@@ -330,6 +411,8 @@ export class ProductFormComponent {
       name: this.name().trim(),
       brand: this.brand().trim() || null,
       category: this.category().trim(),
+      gender: this.gender() || null,
+      color: this.color().trim() || null,
       description: this.description().trim() || undefined,
       price: this.price() ?? 0,
       cost: this.cost() ?? 0,

@@ -51,6 +51,20 @@ public class FakeEmailSender : backend.Security.IEmailSender
     }
 }
 
+/// <summary>Visao falsa: nenhum teste chama o Gemini.</summary>
+public class FakeVisionService : backend.Ai.IVisionService
+{
+    public bool IsConfigured { get; set; } = true;
+    public backend.Ai.ProductSuggestion? Result { get; set; } = new("Camiseta lisa", "Camiseta de algodao.", "Camiseta", "Masculino", "Preto");
+    public string? LastMime { get; private set; }
+
+    public Task<backend.Ai.ProductSuggestion?> AnalyzeProductAsync(byte[] image, string mimeType, CancellationToken ct)
+    {
+        LastMime = mimeType;
+        return Task.FromResult(Result);
+    }
+}
+
 /// <summary>
 /// Fabrica de testes de integracao contra PostgreSQL real. O provedor e escolhido em
 /// <see cref="ConfigureDatabase"/>; para outro banco basta herdar e sobrescrever.
@@ -65,6 +79,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected virtual string HmacKeySetting => CodeHmacKey;
 
     public FakeEmailSender Email { get; } = new();
+    public FakeVisionService Vision { get; } = new();
 
     private readonly string _connectionString = SharedPostgres.NewDatabaseAsync().GetAwaiter().GetResult();
 
@@ -92,6 +107,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             foreach (var d in descriptors) services.Remove(d);
 
             services.AddSingleton<backend.Security.IEmailSender>(Email);
+            services.AddSingleton<backend.Ai.IVisionService>(Vision);
             ConfigureDatabase(services, _connectionString);
         });
     }
