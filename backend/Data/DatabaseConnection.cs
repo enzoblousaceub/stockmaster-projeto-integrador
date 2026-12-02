@@ -36,10 +36,12 @@ namespace backend.Data
                 Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : null
             };
 
-            // sslmode da URL; sem ele, exige TLS exceto em localhost (dev). O certificado interno do Render
-            // e autoassinado, e o Npgsql (>= 6) valida a cadeia em SslMode.Require; por isso TrustServerCertificate=true
-            // reproduz o "require" do libpq (criptografa sem validar a cadeia). Nao protege contra MITM ativo na rede interna.
+            // sslmode da URL; sem ele: localhost (dev) sem TLS; Supabase com verify-full (a conexao passa pela internet e o
+            // certificado e conferido com a CA publica deles, em certs/); os demais com require, que cifra sem conferir o
+            // certificado (ex.: rede interna do Render, com certificado autoassinado).
             var sslMode = System.Web.HttpUtility.ParseQueryString(uri.Query)["sslmode"];
+            var isSupabase = uri.Host.EndsWith(".supabase.com", StringComparison.OrdinalIgnoreCase)
+                || uri.Host.EndsWith(".supabase.co", StringComparison.OrdinalIgnoreCase);
             var isLocal = uri.Host is "localhost" or "127.0.0.1" or "::1";
             builder.SslMode = sslMode?.ToLowerInvariant() switch
             {
@@ -48,12 +50,22 @@ namespace backend.Data
                 "require" => SslMode.Require,
                 "verify-ca" => SslMode.VerifyCA,
                 "verify-full" => SslMode.VerifyFull,
-                _ => isLocal ? SslMode.Disable : SslMode.Require
+                _ => isLocal ? SslMode.Disable : isSupabase ? SslMode.VerifyFull : SslMode.Require
             };
 
-            if (builder.SslMode == SslMode.Require) builder.TrustServerCertificate = true;
+            if (isSupabase && builder.SslMode is SslMode.VerifyCA or SslMode.VerifyFull) builder.RootCertificate = SupabaseRootCa;
 
             return builder.ConnectionString;
+        }
+
+        /// <summary>CA raiz do Supabase (valida ate 26/04/2031), publicada junto com o app.</summary>
+        public static string SupabaseRootCa => Path.Combine(AppContext.BaseDirectory, "certs", "supabase-root-2021.crt");
+
+        /// <summary>A conexao confere o certificado do servidor (ou e local, sem rede no meio)?</summary>
+        public static bool VerifiesServer(string connectionString)
+        {
+            var b = new NpgsqlConnectionStringBuilder(connectionString);
+            return b.SslMode is SslMode.VerifyCA or SslMode.VerifyFull || b.Host is "localhost" or "127.0.0.1" or "::1";
         }
     }
 }

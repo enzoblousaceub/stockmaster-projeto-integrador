@@ -36,3 +36,6 @@ TestResults/
 # Python (ferramentas)
 __pycache__/
 *.pyc
+# backups do banco (dados e hashes de senha)
+backup-*.sql
+*.dump

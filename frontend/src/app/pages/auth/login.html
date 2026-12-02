@@ -37,7 +37,7 @@
       <form (submit)="$event.preventDefault(); submit()" novalidate>
         <div class="field">
           <label for="login-email">E-mail</label>
-          <div class="input has-lead">
+          <div class="control has-lead">
             <mat-icon class="lead" aria-hidden="true">mail</mat-icon>
             <input #u id="login-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none"
               spellcheck="false" enterkeyhint="next" [value]="email()" (input)="email.set(u.value)">
@@ -45,7 +45,7 @@
         </div>
         <div class="field">
           <label for="login-senha">Senha</label>
-          <div class="input has-lead has-trail">
+          <div class="control has-lead has-trail">
             <mat-icon class="lead" aria-hidden="true">lock</mat-icon>
             <input #p id="login-senha" name="senha" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password"
               enterkeyhint="go" [value]="senha()" (input)="senha.set(p.value)">
@@ -61,7 +61,7 @@
       </form>
 
       <p class="hint center">Recebeu um código de ativação? <a class="link" routerLink="/ativar">Ativar acesso</a></p>
-      <p class="hint center">Esqueceu a senha? Peça a um administrador para redefinir o seu acesso.</p>
+      <p class="hint center">Esqueceu a senha? Peça ao Dono para redefinir o seu acesso.</p>
     </div>
   </main>
 </div>

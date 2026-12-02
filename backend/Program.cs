@@ -51,20 +51,13 @@ builder.Services.AddAppAuth(builder.Configuration);
 // PostgreSQL (DATABASE_URL no Render; ConnectionStrings:Default em dev/testes)
 var connectionString = DatabaseConnection.Resolve(builder.Configuration);
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddScoped<backend.Services.StockService>();
+builder.Services.AddScoped<backend.Services.ForecastService>();
 
 // Reconhecimento de produto por foto (Gemini). Sem Gemini__ApiKey o endpoint responde 503.
 builder.Services.AddHttpClient<backend.Ai.IVisionService, backend.Ai.GeminiVisionService>(c => c.Timeout = TimeSpan.FromSeconds(60));
 
-// CORS: o front e servido pelo mesmo host, entao em producao nao ha CORS.
-// So habilita para as origens listadas em Cors:AllowedOrigins (ex.: http://localhost:4200 em dev).
-var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
-if (corsOrigins.Length > 0)
-{
-    builder.Services.AddCors(options => options.AddPolicy("Configured", policy => policy
-        .WithOrigins(corsOrigins)
-        .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
-        .WithHeaders("Content-Type")));
-}
+// Sem CORS: em producao o front e servido pelo mesmo host; em dev, o proxy do Angular repassa /api.
 
 // Atras do proxy do Render (TLS terminado na borda): confia no X-Forwarded-* de um unico salto
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -112,7 +105,7 @@ builder.Services.AddRateLimiter(options =>
         await problems.WriteAsync(new ProblemDetailsContext
         {
             HttpContext = ctx.HttpContext,
-            ProblemDetails = { Status = StatusCodes.Status429TooManyRequests, Title = "Too many requests", Detail = "Rate limit exceeded. Try again shortly." }
+            ProblemDetails = { Status = StatusCodes.Status429TooManyRequests, Title = "Muitas requisicoes", Detail = "Limite de requisicoes atingido. Tente novamente em instantes." }
         });
     };
 });
@@ -127,6 +120,14 @@ builder.WebHost.ConfigureKestrel(serverOptions =>
 
 var app = builder.Build();
 
+// Em producao as chaves de sessao no Postgres precisam estar cifradas: sem a chave o app nao sobe e nem toca no banco
+// (no Render, a versao anterior continua no ar)
+if (app.Environment.IsProduction() && EnvKeyXmlEncryptor.ParseKey(app.Configuration["Auth:KeyEncryptionKey"]) is null)
+    throw new InvalidOperationException(
+        "Auth__KeyEncryptionKey ausente ou invalida (base64, >= 32 bytes): sem ela as chaves de sessao ficariam em TEXTO no banco.");
+if (app.Environment.IsProduction() && !DatabaseConnection.VerifiesServer(connectionString))
+    app.Logger.LogWarning("A conexao com o banco nao confere o certificado do servidor. No Supabase, tire o sslmode da DATABASE_URL: o padrao e verify-full.");
+
 // Configure pipeline
 // Excecoes nao tratadas -> 500 ProblemDetails generico (sem stack/mensagem interna); detalhes vao so para o log
 app.UseExceptionHandler();
@@ -135,7 +136,6 @@ app.UseStatusCodePages();
 app.UseForwardedHeaders();
 // HTTPS e redirecionamento ficam na borda do Render; aqui so HSTS (quando a requisicao chegou via HTTPS)
 app.UseSecurityHeaders(BuildCsp(app.Environment), hsts: !app.Environment.IsDevelopment());
-if (corsOrigins.Length > 0) app.UseCors("Configured");
 app.UseRateLimiter();
 // Arquivos estaticos do Angular (JS/CSS/icones) sao publicos: servidos ANTES da autenticacao/autorizacao,
 // senao a politica deny-by-default exige login ate para baixar o JS da tela de login (pagina em branco).
@@ -161,12 +161,15 @@ app.UseCsrfProtection();
 app.UseAuthorization();
 app.MapControllers();
 
-// Healthcheck publico (Docker/Render): so informa ok/indisponivel, sem detalhes
+// Healthcheck publico (Docker/Render): ok/indisponivel e, no Render, o commit no ar (a CI confere se a versao nova subiu).
+// O repositorio e publico, entao o numero do commit nao revela nada.
+var commit = app.Configuration["RENDER_GIT_COMMIT"];
+object healthBody = string.IsNullOrWhiteSpace(commit) ? new { status = "ok" } : new { status = "ok", commit };
 app.MapGet("/healthz", async (AppDbContext db, CancellationToken ct) =>
-    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503)).AllowAnonymous();
+    await db.Database.CanConnectAsync(ct) ? Results.Ok(healthBody) : Results.StatusCode(503)).AllowAnonymous();
 
 // /api/* inexistente: 404 (401 sem sessao), nunca o index.html do SPA
-app.MapFallback("/api/{**rest}", (HttpContext ctx) => Results.Problem(statusCode: 404, title: "Not Found"));
+app.MapFallback("/api/{**rest}", (HttpContext ctx) => Results.Problem(statusCode: 404, title: "Nao encontrado"));
 
 // SPA: index.html para qualquer rota que nao seja /api (os arquivos estaticos ja sairam antes da autenticacao)
 app.MapFallbackToFile("index.html", spaFiles).AllowAnonymous();
@@ -180,10 +183,6 @@ using (var scope = app.Services.CreateScope())
     await AdminBootstrap.RunAsync(app.Services);
     if (app.Configuration.GetValue<bool>("Seed:Enabled")) await TestUserSeed.RunAsync(app.Services);
 }
-
-// Em producao as chaves de sessao no Postgres precisam estar cifradas
-if (app.Environment.IsProduction() && EnvKeyXmlEncryptor.ParseKey(app.Configuration["Auth:KeyEncryptionKey"]) is null)
-    app.Logger.LogError("Auth__KeyEncryptionKey ausente ou invalida (base64, >= 32 bytes): as chaves de sessao ficam em TEXTO no banco. Defina-a antes de liberar para usuarios.");
 
 app.Run();
 

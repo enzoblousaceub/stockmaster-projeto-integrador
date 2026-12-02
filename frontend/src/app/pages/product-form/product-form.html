@@ -1,140 +1,211 @@
-<div class="page" [attr.aria-busy]="loading">
+<div class="page form-page">
   <header class="page-header">
-    <a class="back-btn" routerLink="/products" id="btn-back" aria-label="Voltar para a lista de produtos">
-      <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    <a class="back-btn" [routerLink]="isEdit() ? ['/products', productId()] : '/products'" aria-label="Voltar sem salvar">
+      <mat-icon>arrow_back</mat-icon>
     </a>
-    <div>
-      <h1>{{ pageTitle }}</h1>
-      <p class="subtitle">{{ isEditMode ? 'Atualize as informações do item' : 'Adicione um novo item ao estoque' }}</p>
+    <div class="grow">
+      <h1>{{ isEdit() ? 'Editar produto' : 'Cadastrar produto' }}</h1>
     </div>
   </header>
 
-  <div class="layout">
-    <form id="product-form" class="fields" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-      <fieldset class="section" [disabled]="loading && isEditMode">
-        <legend>Identificação</legend>
-        @if (!isEditMode) {
-          <div class="photo-bar">
-            <input #photo type="file" accept="image/*" capture="environment" hidden id="input-photo"
-              (change)="onPhotoSelected($event)">
-            <button type="button" class="btn btn-outline" id="btn-photo" [disabled]="analyzing || loading"
-              (click)="photo.click()">
-              <mat-icon aria-hidden="true">{{ analyzing ? 'hourglass_top' : 'photo_camera' }}</mat-icon>
-              <span>{{ analyzing ? 'Analisando foto…' : 'Preencher por foto' }}</span>
-            </button>
-            <span class="photo-hint" role="status" aria-live="polite">
-              {{ analyzing ? 'Isso leva alguns segundos.' : 'Fotografe uma peça por vez, em fundo limpo e com boa luz, para sugerir nome, categoria, gênero e cor.' }}
-            </span>
+  @if (loading()) {
+    <div aria-busy="true"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>
+  } @else {
+    <form (submit)="$event.preventDefault(); save()" novalidate>
+      <!-- foto -->
+      <section class="block" aria-labelledby="photo-title">
+        <h2 class="block-title" id="photo-title">Foto</h2>
+        <div class="photo-row">
+          <div class="photo-box">
+            @if (imagePreview(); as src) { <img [src]="src" alt="Foto escolhida"> }
+            @else { <mat-icon aria-hidden="true">photo_camera</mat-icon> }
           </div>
+          <div class="photo-acts">
+            <label class="btn btn-primary">
+              <mat-icon aria-hidden="true">photo_camera</mat-icon><span>Tirar foto</span>
+              <input type="file" accept="image/*" capture="environment" class="sr-only" (change)="onImage($any($event.target))">
+            </label>
+            <label class="btn btn-outline">
+              <mat-icon aria-hidden="true">photo_library</mat-icon><span>Escolher da galeria</span>
+              <input type="file" accept="image/*" class="sr-only" (change)="onImage($any($event.target))">
+            </label>
+            @if (imagePreview()) {
+              <button type="button" class="btn btn-ghost danger" (click)="clearImage()">Remover foto</button>
+            }
+            @if (!isEdit() && analyzable()) {
+              <button type="button" class="btn btn-outline" id="btn-photo" [disabled]="analyzing()" (click)="fillFromPhoto()">
+                <mat-icon aria-hidden="true">{{ analyzing() ? 'hourglass_top' : 'auto_awesome' }}</mat-icon>
+                <span>{{ analyzing() ? 'Analisando foto…' : 'Preencher pela foto' }}</span>
+              </button>
+            }
+          </div>
+        </div>
+        @if (!isEdit() && analyzable()) {
+          <p class="help muted" role="status" aria-live="polite">
+            {{ analyzing() ? 'Isso leva alguns segundos.' : 'Sugere nome, tipo, gênero e cor. Fotografe uma peça por vez, em fundo limpo e com boa luz.' }}
+          </p>
         }
-        <div class="grid">
-          <mat-form-field appearance="fill" subscriptSizing="dynamic">
-            <mat-label>Nome do produto</mat-label>
-            @if (aiFilled.has('name')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
-            <input matInput formControlName="name" id="input-name" (input)="clearAi('name')" autocomplete="off" enterkeyhint="next" required>
-            @if (form.get('name')?.hasError('required')) { <mat-error>Informe o nome do produto</mat-error> }
-            @if (form.get('name')?.hasError('maxlength')) { <mat-error>Máximo de 200 caracteres</mat-error> }
-          </mat-form-field>
+        @if (imageBusy()) { <p class="muted" role="status">Preparando a foto…</p> }
+        @if (imageError()) { <p class="err" role="alert">{{ imageError() }}</p> }
+      </section>
 
-          <mat-form-field appearance="fill" subscriptSizing="dynamic">
-            <mat-label>Categoria</mat-label>
-            @if (aiFilled.has('category')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
-            <input matInput formControlName="category" id="input-category" (input)="clearAi('category')" list="category-options"
-              autocomplete="off" enterkeyhint="next" required>
-            <datalist id="category-options">
-              @for (c of categories; track c) { <option [value]="c"></option> }
-            </datalist>
-            @if (form.get('category')?.hasError('required')) { <mat-error>Informe a categoria</mat-error> }
-            @if (form.get('category')?.hasError('maxlength')) { <mat-error>Máximo de 100 caracteres</mat-error> }
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" subscriptSizing="dynamic">
-            <mat-label>Gênero (opcional)</mat-label>
-            @if (aiFilled.has('gender')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
-            <mat-select formControlName="gender" id="input-gender" (selectionChange)="clearAi('gender')">
-              <mat-option value="">Não informado</mat-option>
-              @for (g of genders; track g) { <mat-option [value]="g">{{ g }}</mat-option> }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" subscriptSizing="dynamic">
-            <mat-label>Cor (opcional)</mat-label>
-            @if (aiFilled.has('color')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
-            <input matInput formControlName="color" id="input-color" list="color-options" (input)="clearAi('color')"
-              autocomplete="off" enterkeyhint="next">
-            <datalist id="color-options">
-              @for (c of colors; track c) { <option [value]="c"></option> }
-            </datalist>
-            @if (form.get('color')?.hasError('maxlength')) { <mat-error>Máximo de 50 caracteres</mat-error> }
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" subscriptSizing="dynamic" class="span-2">
-            <mat-label>Descrição (opcional)</mat-label>
-            @if (aiFilled.has('description')) { <mat-hint class="ai-hint">Sugerido por IA</mat-hint> }
-            <textarea matInput formControlName="description" id="input-description" (input)="clearAi('description')" rows="3"></textarea>
-            @if (form.get('description')?.hasError('maxlength')) { <mat-error>Máximo de 500 caracteres</mat-error> }
-          </mat-form-field>
+      <!-- dados -->
+      <section class="block" aria-labelledby="data-title">
+        <h2 class="block-title" id="data-title">Dados da peça</h2>
+        <div class="field">
+          <label for="f-name">Nome @if (aiFilled().has('name')) { <span class="ai-tag">Sugerido por IA</span> }</label>
+          <input id="f-name" class="input" [class.invalid]="submitted() && errors()['name']" maxlength="200"
+            placeholder="Ex.: Calça jeans slim preta" [value]="name()" (input)="name.set($any($event.target).value); clearAi('name')">
+          @if (submitted() && errors()['name']) { <span class="err">{{ errors()['name'] }}</span> }
         </div>
-      </fieldset>
-
-      <fieldset class="section" [disabled]="loading && isEditMode">
-        <legend>Preço e estoque</legend>
-        <div class="grid grid-3">
-          <mat-form-field appearance="fill" subscriptSizing="dynamic">
-            <mat-label>Preço (R$)</mat-label>
-            <input matInput type="number" inputmode="decimal" step="0.01" min="0" formControlName="price"
-              id="input-price" enterkeyhint="next" required>
-            @if (form.get('price')?.hasError('required')) { <mat-error>Informe o preço</mat-error> }
-            @if (form.get('price')?.hasError('min')) { <mat-error>O preço não pode ser negativo</mat-error> }
-            @if (form.get('price')?.hasError('max')) { <mat-error>Valor acima do permitido</mat-error> }
-            @if (form.get('price')?.hasError('decimals')) { <mat-error>Use no máximo 2 casas decimais</mat-error> }
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" subscriptSizing="dynamic">
-            <mat-label>Quantidade</mat-label>
-            <input matInput type="number" inputmode="numeric" step="1" min="0" formControlName="quantity"
-              id="input-quantity" enterkeyhint="next" required>
-            @if (form.get('quantity')?.hasError('required')) { <mat-error>Informe a quantidade</mat-error> }
-            @if (form.get('quantity')?.hasError('min')) { <mat-error>A quantidade não pode ser negativa</mat-error> }
-            @if (form.get('quantity')?.hasError('max')) { <mat-error>Valor acima do permitido</mat-error> }
-          </mat-form-field>
-
-          <mat-form-field appearance="fill" subscriptSizing="dynamic">
-            <mat-label>Estoque mínimo</mat-label>
-            <input matInput type="number" inputmode="numeric" step="1" min="0" formControlName="minStock"
-              id="input-min-stock" enterkeyhint="done" required>
-            <mat-hint>Avisa quando a quantidade chegar a este nível</mat-hint>
-            @if (form.get('minStock')?.hasError('required')) { <mat-error>Informe o estoque mínimo</mat-error> }
-            @if (form.get('minStock')?.hasError('min')) { <mat-error>O mínimo não pode ser negativo</mat-error> }
-            @if (form.get('minStock')?.hasError('max')) { <mat-error>Valor acima do permitido</mat-error> }
-          </mat-form-field>
+        <div class="row-2">
+          <div class="field">
+            <label for="f-brand">Marca <span class="opt">(se tiver)</span></label>
+            <input id="f-brand" class="input" maxlength="100" placeholder="Ex.: Calvin Klein" [value]="brand()" (input)="brand.set($any($event.target).value)">
+          </div>
+          <div class="field">
+            <label for="f-cat">Tipo de peça @if (aiFilled().has('category')) { <span class="ai-tag">Sugerido por IA</span> }</label>
+            <input id="f-cat" class="input" list="cat-list" maxlength="100" [class.invalid]="submitted() && errors()['category']"
+              placeholder="Ex.: Calças" [value]="category()" (input)="category.set($any($event.target).value); clearAi('category')">
+            <datalist id="cat-list">@for (c of categories(); track c) { <option [value]="c"></option> }</datalist>
+            @if (submitted() && errors()['category']) { <span class="err">{{ errors()['category'] }}</span> }
+          </div>
         </div>
-      </fieldset>
-    </form>
-
-    <aside class="preview" [class.collapsed]="!previewOpen" aria-label="Pré-visualização do produto">
-      <button type="button" class="preview-toggle" (click)="previewOpen = !previewOpen"
-        [attr.aria-expanded]="previewOpen" aria-controls="preview-card" id="btn-preview">
-        <span>Pré-visualização</span>
-        <mat-icon aria-hidden="true">{{ previewOpen ? 'expand_less' : 'expand_more' }}</mat-icon>
-      </button>
-      <h2 class="preview-title">Pré-visualização</h2>
-      <div class="preview-card" id="preview-card">
-        <div class="preview-info">
-          <span class="preview-name">{{ form.get('name')?.value || 'Nome do produto' }}</span>
-          <span class="preview-category">{{ form.get('category')?.value || 'Categoria' }}</span>
-          @if (attrs) { <span class="preview-attrs">{{ attrs }}</span> }
-          <span class="preview-price num">{{ (form.get('price')?.value || 0) | currency: 'BRL' : 'symbol' : '1.2-2' }}</span>
+        <div class="row-2">
+          <div class="field">
+            <label for="f-gender">Gênero <span class="opt">(opcional)</span> @if (aiFilled().has('gender')) { <span class="ai-tag">Sugerido por IA</span> }</label>
+            <select #g id="f-gender" class="input" [value]="gender()" (change)="gender.set(g.value); clearAi('gender')">
+              <option value="">Não informado</option>
+              @for (o of genders(); track o) { <option [value]="o" [selected]="o === gender()">{{ o }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-color">Cor <span class="opt">(opcional)</span> @if (aiFilled().has('color')) { <span class="ai-tag">Sugerido por IA</span> }</label>
+            <input id="f-color" class="input" list="color-list" maxlength="50" placeholder="Ex.: Preto"
+              [value]="color()" (input)="color.set($any($event.target).value); clearAi('color')">
+            <datalist id="color-list">@for (c of colors(); track c) { <option [value]="c"></option> }</datalist>
+          </div>
         </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="f-price">Preço de venda (R$)</label>
+            <input id="f-price" class="input" inputmode="decimal" placeholder="0,00" [class.invalid]="submitted() && errors()['price']"
+              [value]="priceText()" (input)="priceText.set($any($event.target).value)">
+            @if (submitted() && errors()['price']) { <span class="err">{{ errors()['price'] }}</span> }
+          </div>
+          <div class="field">
+            <label for="f-cost">Quanto você pagou (R$) <span class="opt">(opcional)</span></label>
+            <input id="f-cost" class="input" inputmode="decimal" placeholder="0,00" [class.invalid]="submitted() && errors()['cost']"
+              [value]="costText()" (input)="costText.set($any($event.target).value)">
+            @if (submitted() && errors()['cost']) { <span class="err">{{ errors()['cost'] }}</span> }
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-desc">Observações <span class="opt">(opcional)</span> @if (aiFilled().has('description')) { <span class="ai-tag">Sugerido por IA</span> }</label>
+          <textarea id="f-desc" class="input" maxlength="500" rows="2" placeholder="Ex.: modelagem, tecido, detalhes"
+            [value]="description()" (input)="description.set($any($event.target).value); clearAi('description')"></textarea>
+        </div>
+      </section>
+
+      <!-- tamanhos -->
+      <section class="block" aria-labelledby="grid-title">
+        <h2 class="block-title" id="grid-title">Tamanhos e quantidades</h2>
+        <div class="seg" role="radiogroup" aria-label="A peça tem tamanhos?">
+          <button type="button" role="radio" [attr.aria-checked]="hasGrid()" (click)="hasGrid.set(true)">Tem tamanhos</button>
+          <button type="button" role="radio" [attr.aria-checked]="!hasGrid()" (click)="hasGrid.set(false)">Tamanho único</button>
+        </div>
+
+        @if (!hasGrid()) {
+          <div class="row-2 single">
+            <div class="field">
+              <label for="f-sq">Peças na loja</label>
+              <input id="f-sq" class="input" type="number" inputmode="numeric" min="0" [value]="single().quantity" (input)="setSingle('quantity', $any($event.target).valueAsNumber)">
+            </div>
+            <div class="field">
+              <label for="f-sm">Avisar quando tiver</label>
+              <input id="f-sm" class="input" type="number" inputmode="numeric" min="0" [value]="single().minStock" (input)="setSingle('minStock', $any($event.target).valueAsNumber)">
+            </div>
+          </div>
+        } @else {
+          <p class="field-label">1. Quais tamanhos?</p>
+          <div class="pills presets" role="group" aria-label="Atalhos de tamanhos">
+            @for (p of presets; track p.label) {
+              <button type="button" class="pill" (click)="applyPreset(p.sizes)">+ {{ p.label }}</button>
+            }
+          </div>
+          <div class="add-row">
+            <label for="f-size" class="sr-only">Outro tamanho</label>
+            <input id="f-size" class="input" maxlength="20" placeholder="Outro tamanho (ex.: 48, XG)" [value]="newSize()"
+              (input)="newSize.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addSize()">
+            <button type="button" class="btn btn-outline" (click)="addSize()">Adicionar</button>
+          </div>
+          @if (sizes().length) {
+            <ul class="chosen" aria-label="Tamanhos escolhidos">
+              @for (s of sizes(); track s) {
+                <li><span>{{ s }}</span><button type="button" (click)="removeSize(s)" [attr.aria-label]="'Tirar o tamanho ' + s"><mat-icon>close</mat-icon></button></li>
+              }
+            </ul>
+          }
+          @if (submitted() && errors()['sizes']) { <p class="err">{{ errors()['sizes'] }}</p> }
+
+          <p class="field-label">2. Tem materiais diferentes? <span class="opt">(opcional)</span></p>
+          <p class="muted help">Ex.: a mesma calça em Jeans e em Sarja. Se for um só, pode deixar em branco.</p>
+          <div class="add-row">
+            <label for="f-mat" class="sr-only">Material</label>
+            <input id="f-mat" class="input" maxlength="40" placeholder="Material (ex.: Jeans)" [value]="newMaterial()"
+              (input)="newMaterial.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addMaterial()">
+            <button type="button" class="btn btn-outline" (click)="addMaterial()">Adicionar</button>
+          </div>
+          @if (materials().length) {
+            <ul class="chosen" aria-label="Materiais escolhidos">
+              @for (m of materials(); track m) {
+                <li><span>{{ m }}</span><button type="button" (click)="removeMaterial(m)" [attr.aria-label]="'Tirar o material ' + m"><mat-icon>close</mat-icon></button></li>
+              }
+            </ul>
+          }
+
+          @if (sizes().length) {
+            <p class="field-label">3. Quantas peças tem de cada?</p>
+            @for (m of mats(); track m) {
+              <div class="qty-block">
+                @if (m) { <h3 class="qty-title">{{ m }}</h3> }
+                <div class="qty-head" aria-hidden="true"><span>Tamanho</span><span>Peças</span><span>Avisar com</span></div>
+                @for (s of sizes(); track s) {
+                  <div class="qty-row">
+                    <span class="tag static qty-tag"><span class="tag-size">{{ s }}</span></span>
+                    <div class="stepper">
+                      <button type="button" (click)="stepCell(s, m, -1)" [disabled]="cell(s, m).quantity === 0" [attr.aria-label]="'Menos uma no ' + s + ' ' + m"><mat-icon>remove</mat-icon></button>
+                      <input type="number" inputmode="numeric" min="0" [value]="cell(s, m).quantity" (focus)="$any($event.target).select()"
+                        (input)="setCell(s, m, 'quantity', $any($event.target).valueAsNumber)" [attr.aria-label]="'Peças no tamanho ' + s + ' ' + m">
+                      <button type="button" (click)="stepCell(s, m, 1)" [attr.aria-label]="'Mais uma no ' + s + ' ' + m"><mat-icon>add</mat-icon></button>
+                    </div>
+                    <input class="input min-input" type="number" inputmode="numeric" min="0" [value]="cell(s, m).minStock" (focus)="$any($event.target).select()"
+                      (input)="setCell(s, m, 'minStock', $any($event.target).valueAsNumber)" [attr.aria-label]="'Avisar quando o ' + s + ' ' + m + ' tiver'">
+                  </div>
+                }
+              </div>
+            }
+            <p class="muted help">"Avisar com": quando o tamanho chegar nesse número, ele aparece em "Precisa repor".</p>
+          }
+        }
+
+        @if (removedStock() > 0) {
+          <p class="warn" role="status">
+            <mat-icon aria-hidden="true">warning</mat-icon>
+            Você tirou tamanhos que tinham {{ removedStock() }} {{ removedStock() === 1 ? 'peça' : 'peças' }}. Ao salvar, elas saem do estoque.
+          </p>
+        }
+      </section>
+
+      <div class="savebar">
+        <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="saving() || imageBusy()" id="btn-save-product">
+          <mat-icon aria-hidden="true">check</mat-icon>
+          <span>
+            @if (saving()) { Salvando… }
+            @else { {{ isEdit() ? 'Salvar alterações' : 'Cadastrar produto' }} ({{ total() }} {{ total() === 1 ? 'peça' : 'peças' }}) }
+          </span>
+        </button>
       </div>
-    </aside>
-
-    <div class="actions" role="group" aria-label="Ações do formulário">
-      <a class="btn btn-outline" routerLink="/products" id="btn-cancel">Cancelar</a>
-      <button class="btn btn-primary" type="submit" form="product-form" [disabled]="loading" id="btn-submit">
-        <mat-icon aria-hidden="true">{{ isEditMode ? 'save' : 'check' }}</mat-icon>
-        <span>{{ isEditMode ? 'Salvar alterações' : 'Cadastrar produto' }}</span>
-      </button>
-    </div>
-  </div>
+    </form>
+  }
 </div>

@@ -10,7 +10,7 @@ const PUBLIC = () => new HttpContext().set(PUBLIC_AUTH, true);
 /** Resposta de /me só vale com o formato do contrato (um HTML 200 de proxy/fallback não é sessão). */
 function isMe(v: unknown): v is Me {
   const m = v as Partial<Me> | null;
-  return !!m && typeof m.email === 'string' && (m.perfil === 'Admin' || m.perfil === 'Visualizador');
+  return !!m && typeof m.email === 'string' && (m.perfil === 'Admin' || m.perfil === 'Operador' || m.perfil === 'Visualizador');
 }
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +29,19 @@ export class AuthService {
   readonly isAdmin = computed(() => this.user()?.perfil === 'Admin');
   /** Escrita em produtos: só Admin (o backend é a autoridade; aqui só escondemos os botões). */
   readonly canWrite = this.isAdmin;
+  /** Entradas, ajustes e cadastro: só Admin (o funcionário só vende). */
+  readonly canMove = this.isAdmin;
+  /** Custo e margem: só o Dono (a API também não envia aos outros perfis). */
+  readonly seesCost = this.isAdmin;
+  readonly isOperator = computed(() => this.user()?.perfil === 'Operador');
+  /** Registrar vendas no balcão: Admin ou Operador. */
+  readonly canSell = computed(() => this.user()?.perfil === 'Admin' || this.user()?.perfil === 'Operador');
+  /** Relatórios e histórico: Admin ou Visualizador. */
+  readonly canReport = computed(() => this.user()?.perfil === 'Admin' || this.user()?.perfil === 'Visualizador');
+  /** Primeira tela depois de entrar: o funcionário vai direto para a venda. */
+  homePath(): string {
+    return this.isOperator() ? '/vender' : '/';
+  }
 
   private loading?: Promise<void>;
 

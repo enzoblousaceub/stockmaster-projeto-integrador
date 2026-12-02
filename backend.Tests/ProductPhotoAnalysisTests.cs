@@ -4,13 +4,13 @@ using backend.Ai;
 
 namespace backend.Tests;
 
-public class ProductImageTests : IClassFixture<ApiFactory>
+public class ProductPhotoAnalysisTests : IClassFixture<ApiFactory>
 {
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0];
     private readonly ApiFactory _factory;
     private readonly HttpClient _admin;
 
-    public ProductImageTests(ApiFactory factory)
+    public ProductPhotoAnalysisTests(ApiFactory factory)
     {
         _factory = factory;
         _admin = factory.CreateAdminClient();

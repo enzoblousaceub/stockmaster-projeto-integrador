@@ -15,6 +15,9 @@ import { MatIconModule } from '@angular/material/icon';
     <mat-dialog-content>
       <p id="delete-desc">
         O produto <strong>{{ data.name }}</strong> será excluído permanentemente. Esta ação não pode ser desfeita.
+        @if (data.quantity) {
+          {{ data.quantity === 1 ? 'A peça que está no estoque sai' : 'As ' + data.quantity + ' peças que estão no estoque saem' }} como ajuste no histórico.
+        }
       </p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -56,5 +59,5 @@ import { MatIconModule } from '@angular/material/icon';
   `]
 })
 export class DeleteDialogComponent {
-  readonly data = inject<{ name: string }>(MAT_DIALOG_DATA);
+  readonly data = inject<{ name: string; quantity?: number }>(MAT_DIALOG_DATA);
 }

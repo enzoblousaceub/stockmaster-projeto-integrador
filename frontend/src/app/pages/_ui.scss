@@ -1,0 +1,2 @@
+// As peças visuais compartilhadas (.page, .panel, .tbl, .chip, .tag, .sheet...) agora ficam em src/styles.scss,
+// globais, para não estourar o limite de CSS por componente. Este arquivo continua para os @use existentes.

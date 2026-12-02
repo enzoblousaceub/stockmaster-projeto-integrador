@@ -1,60 +1,41 @@
-# Project Name
+# Stock Master
 
-An AI-powered stock management platform that helps businesses monitor, organize, and optimize inventory operations intelligently. The application uses artificial intelligence to analyze stock movement, predict shortages, automate inventory insights, and improve decision-making in real time. Its main goal is to reduce operational costs, prevent stock issues, and increase efficiency for companies of all sizes. The target audience includes small businesses, warehouses, e-commerce stores, and enterprises that need smarter inventory control and data-driven stock management.
+A stock and sales system for a clothing store, made for phones first. Each product has a grid of sizes and materials with its own stock. Sellers register counter sales; the owner registers arrivals and losses, manages the team, and reads reports with a reorder suggestion per size, based on simple statistics. An AI assistant is planned (see `docs/features-ia.md`) but not built.
 
 ---
 
 # Tech Stack
 
-- Frontend:Angular 
-- Backend: Dotnet 
-- Database: SQLite
+- Frontend: Angular 21 (PWA, Angular Material)
+- Backend: ASP.NET Core (.NET 10), Entity Framework Core
+- Database: PostgreSQL 17 (Docker locally, Supabase in production)
+- Hosting: Render (Docker), deployed by GitHub Actions
 
 ---
 
 # Architecture
 
-Describe the architecture pattern used in the project.
+A single ASP.NET Core application organized in layers: controllers receive the requests, services hold the stock and report rules, and EF Core accesses PostgreSQL. The Angular app is built into `backend/wwwroot` and served by the same host.
 
-Examples:
-- Clean Architecture
-- MVC
-
-
-Project structure example:
+Project structure:
 
 ```txt
-/src
- /src
-  ├── api
-  │    ├── controllers
-  │    ├── routes
-  │    └── middlewares
-  │
-  ├── application
-  │    ├── services
-  │    ├── use-cases
-  │    └── dtos
-  │
-  ├── domain
-  │    ├── entities
-  │    ├── repositories
-  │    └── interfaces
-  │
-  ├── infrastructure
-  │    ├── database
-  │    ├── prisma
-  │    ├── external-services
-  │    └── providers
-  │
-  ├── shared
-  │    ├── utils
-  │    ├── constants
-  │    ├── errors
-  │    └── types
-  │
-  ├── config
-  └── tests
+/backend
+  ├── Controllers    HTTP endpoints
+  ├── DTOs           API contracts and validation
+  ├── Services       business rules (stock, sales, forecast)
+  ├── Models         entities (database tables)
+  ├── Data           DbContext, connection and demo data
+  ├── Migrations     EF Core migrations
+  └── Security       session, CSRF, passwords, invites, audit
+/backend.Tests       integration tests (real PostgreSQL)
+/frontend/src/app
+  ├── pages          screens
+  ├── components     dialogs and shared visuals
+  ├── core           session, guards, interceptor, API errors
+  ├── models         TypeScript types
+  └── services       HTTP calls
+/docs                guides and planning
 ```
 
 ---

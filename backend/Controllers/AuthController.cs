@@ -170,7 +170,7 @@ namespace backend.Controllers
             if (user.ActivationUsedAt is not null || user.PasswordHash is not null)
                 return Fail(409, "activation_code_used", "Codigo de ativacao ja utilizado");
             if (user.ActivationExpiresAt is null || user.ActivationExpiresAt < DateTime.UtcNow)
-                return Fail(410, "activation_code_expired", "Codigo de ativacao expirado", "Peca um novo codigo ao administrador.");
+                return Fail(410, "activation_code_expired", "Codigo de ativacao expirado", "Peca um novo codigo ao Dono.");
 
             // 4) politica da senha: NAO consome o codigo nem conta como falha
             if (PasswordPolicy.Validate(dto.NovaSenha, email) is string policy) return PasswordError(policy);

@@ -17,7 +17,8 @@ public class DatabaseConnectionTests
         Assert.Equal("usr", cs.Username);
         Assert.Equal("p@ss:w", cs.Password);
         Assert.Equal(SslMode.Require, cs.SslMode);
-        Assert.True(cs.TrustServerCertificate); // cert interno do Render e autoassinado
+        Assert.Null(cs.RootCertificate); // cert interno do Render e autoassinado: cifra sem conferir
+        Assert.False(DatabaseConnection.VerifiesServer(cs.ConnectionString));
     }
 
     [Fact]
@@ -43,8 +44,31 @@ public class DatabaseConnectionTests
     {
         var cs = new NpgsqlConnectionStringBuilder(DatabaseConnection.FromUrl($"postgresql://u:p@host/db?sslmode={mode}"));
         Assert.Equal(expected, cs.SslMode);
-        Assert.False(cs.TrustServerCertificate);
+        Assert.Null(cs.RootCertificate);   // fora do Supabase vale a CA do sistema
     }
+
+    [Theory]
+    [InlineData("postgresql://postgres.ref:p@aws-0-us-west-1.pooler.supabase.com:5432/postgres")]
+    [InlineData("postgresql://postgres:p@db.ref.supabase.co:5432/postgres")]
+    [InlineData("postgresql://postgres.ref:p@aws-0-us-west-1.pooler.supabase.com:5432/postgres?sslmode=verify-full")]
+    public void FromUrl_Supabase_VerifiesCertificateWithBundledCa(string url)
+    {
+        var cs = new NpgsqlConnectionStringBuilder(DatabaseConnection.FromUrl(url));
+        Assert.Equal(SslMode.VerifyFull, cs.SslMode);
+        Assert.Equal(DatabaseConnection.SupabaseRootCa, cs.RootCertificate);
+        Assert.True(File.Exists(cs.RootCertificate), cs.RootCertificate);
+        Assert.True(DatabaseConnection.VerifiesServer(cs.ConnectionString));
+        using var ca = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificateFromFile(cs.RootCertificate!);
+        Assert.Equal("807025AD50D4ED219D2C9C7D299C004F824EB00CF7F65AFEF607D07B72E6CAFA",
+            ca.GetCertHashString(System.Security.Cryptography.HashAlgorithmName.SHA256));
+    }
+
+    [Theory]
+    [InlineData("postgresql://u:p@evilsupabase.com/db")]
+    [InlineData("postgresql://u:p@aws-0.pooler.supabase.com.evil.example/db")]
+    [InlineData("postgresql://u:p@aws-0-us-west-1.pooler.supabase.com/db?sslmode=require")]
+    public void FromUrl_OnlySupabaseHosts_WithoutExplicitMode_AreUpgraded(string url) =>
+        Assert.Equal(SslMode.Require, new NpgsqlConnectionStringBuilder(DatabaseConnection.FromUrl(url)).SslMode);
 
     [Theory]
     [InlineData("not-a-url")]

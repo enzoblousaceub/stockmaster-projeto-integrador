@@ -26,7 +26,7 @@
       <form (submit)="$event.preventDefault(); submit()" novalidate>
         <div class="field">
           <label for="ativar-email">E-mail</label>
-          <div class="input has-lead">
+          <div class="control has-lead">
             <mat-icon class="lead" aria-hidden="true">mail</mat-icon>
             <input #u id="ativar-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none"
               spellcheck="false" [value]="email()" (input)="email.set(u.value)">
@@ -34,7 +34,7 @@
         </div>
         <div class="field">
           <label for="ativar-senha">Senha</label>
-          <div class="input has-lead has-trail">
+          <div class="control has-lead has-trail">
             <mat-icon class="lead" aria-hidden="true">lock</mat-icon>
             <input #n id="ativar-senha" name="novaSenha" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password"
               maxlength="128" aria-describedby="senha-hint" [attr.aria-invalid]="passwordError() ? 'true' : null"
@@ -48,7 +48,7 @@
         </div>
         <div class="field">
           <label for="ativar-repetir">Confirmar senha</label>
-          <div class="input has-lead">
+          <div class="control has-lead">
             <mat-icon class="lead" aria-hidden="true">lock</mat-icon>
             <input #r id="ativar-repetir" name="repetir" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password"
               maxlength="128" [attr.aria-invalid]="passwordError() ? 'true' : null" [value]="repetir()" (input)="repetir.set(r.value)">
@@ -57,7 +57,7 @@
         </div>
         <div class="field">
           <label for="ativar-codigo">Código de ativação</label>
-          <div class="input has-lead">
+          <div class="control has-lead">
             <mat-icon class="lead" aria-hidden="true">vpn_key</mat-icon>
             <input #c id="ativar-codigo" name="codigo" type="text" autocomplete="one-time-code" autocapitalize="characters"
               spellcheck="false" class="mono" maxlength="20" aria-describedby="codigo-hint" [value]="codigo()" (input)="codigo.set(c.value)">

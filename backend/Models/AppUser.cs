@@ -4,7 +4,9 @@ namespace backend.Models
     {
         public const string Admin = "Admin";
         public const string Viewer = "Visualizador";
-        public static bool IsValid(string? role) => role is Admin or Viewer;
+        /// <summary>Funcionario do balcao: consulta produtos e registra (ou desfaz) vendas. Nada alem disso.</summary>
+        public const string Operator = "Operador";
+        public static bool IsValid(string? role) => role is Admin or Viewer or Operator;
     }
 
     public static class UserStatus

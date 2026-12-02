@@ -1,10 +1,12 @@
-# CI: so build e testes (sem deploy). O deploy e feito pelo Render.
+# CI/CD: build e testes em todo push/PR; na main, se tudo passar, publica no Render (Deploy Hook)
+# e espera o /healthz responder com o commit publicado.
 name: CI
 
 on:
   push:
-    branches: [ main, master, 'refactor/**' ]
+    branches: [ main, master, 'refactor/**', 'infra/**' ]
   pull_request:
+  workflow_dispatch:     # permite rodar (e publicar, na main) manualmente pela aba Actions
 
 permissions:
   contents: read
@@ -21,7 +23,16 @@ jobs:
       - run: dotnet build backend.Tests/backend.Tests.csproj --configuration Release
       - run: dotnet test backend.Tests/backend.Tests.csproj --configuration Release --no-build
       - name: Pacotes vulneraveis
-        run: dotnet list backend/backend.csproj package --vulnerable --include-transitive
+        run: |
+          # o comando termina com sucesso mesmo quando acha vulnerabilidade: quem reprova e a leitura do resultado
+          dotnet list backend/backend.csproj package --vulnerable --include-transitive --format json > vuln.json
+          cat vuln.json
+          jq -e '.projects | type == "array" and length > 0' vuln.json > /dev/null || { echo "::error::Relatorio de pacotes invalido"; exit 1; }
+          found=$(jq '[.. | objects | select(has("vulnerabilities")) | .vulnerabilities[]] | length' vuln.json)
+          if [ "$found" -gt 0 ]; then
+            echo "::error::$found vulnerabilidade(s) conhecida(s) nos pacotes do backend"
+            exit 1
+          fi
 
   frontend:
     runs-on: ubuntu-latest
@@ -40,3 +51,43 @@ jobs:
       - run: npm run build -- --configuration production
       - run: npm test -- --watch=false
       - run: npm audit --omit=dev
+
+  deploy:
+    # So publica a partir da main, e so se backend e frontend passaram
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [ backend, frontend ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: deploy-render
+      cancel-in-progress: false   # nunca interrompe um deploy em andamento; o proximo espera na fila
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Disparar deploy no Render
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Secret RENDER_DEPLOY_HOOK_URL nao configurado (ver docs/migracao-supabase.md)"
+            exit 1
+          fi
+          # ref: publica exatamente o commit testado, mesmo que a main ja tenha andado
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL&ref=$GITHUB_SHA" -o /dev/null
+          echo "Deploy de ${GITHUB_SHA::7} solicitado ao Render."
+
+      - name: Aguardar a versao nova no ar (/healthz)
+        if: env.APP_URL != ''
+        run: |
+          # Build do Docker no plano free leva alguns minutos; o servico antigo segue no ar (e respondendo 200) ate o novo
+          # ficar saudavel. Por isso so vale a resposta com o commit deste deploy.
+          sleep 60
+          for i in $(seq 1 40); do
+            code=$(curl -s -o health.json -w '%{http_code}' --max-time 60 "$APP_URL/healthz" || true)
+            live=$(jq -r '.commit // "sem commit"' health.json 2>/dev/null || true)
+            echo "tentativa $i: HTTP $code, no ar: $live"
+            if [ "$code" = "200" ] && [ "$live" = "$GITHUB_SHA" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::A versao ${GITHUB_SHA::7} nao ficou no ar (ultima resposta: HTTP $code, $live). Veja Deploys e Logs no Render."
+          exit 1
