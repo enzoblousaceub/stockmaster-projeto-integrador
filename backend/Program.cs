@@ -179,7 +179,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
-    if (app.Configuration.GetValue<bool>("Seed:Enabled")) DbInitializer.Initialize(db);
+    if (app.Configuration.GetValue<bool>("Seed:Enabled")) DbInitializer.Initialize(db, app.Configuration["Seed:ImagesPath"], app.Logger);
     await AdminBootstrap.RunAsync(app.Services);
     if (app.Configuration.GetValue<bool>("Seed:Enabled")) await TestUserSeed.RunAsync(app.Services);
 }
