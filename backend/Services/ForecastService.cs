@@ -24,6 +24,26 @@ namespace backend.Services
 
     public record DailyPoint(DateOnly Date, int In, int Out);
 
+    /// <summary>Pecas vendidas num dia local (Inicio).</summary>
+    public record HomeDay(DateOnly Date, int Pieces);
+
+    /// <summary>Total do dia por forma de pagamento (so para o Dono).</summary>
+    public record PaymentTotal(string Method, int Sales, decimal Amount);
+
+    public record HomeTopSeller(int ProductId, string Name, string Category, DateTime? ImageUpdatedAt, int Pieces);
+
+    /// <summary>Produto parado: em estoque e sem venda ha <see cref="ForecastService.StaleDays"/> dias ou mais.
+    /// Since = ultima venda ou, se nunca vendeu, o cadastro. O valor so vai para o Dono.</summary>
+    public record HomeStale(int ProductId, string Name, string Category, DateTime? ImageUpdatedAt, int Quantity,
+        DateTime Since, bool NeverSold, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ValueAtPrice);
+
+    /// <summary>Resumo do Inicio numa chamada. Dinheiro (pagamentos e valor parado) so existe na resposta para o Dono.</summary>
+    public record HomeSummary(int WeekPieces, int PreviousWeekPieces, int WeekSales, IReadOnlyList<HomeDay> Week,
+        IReadOnlyList<HomeTopSeller> TopSellers, int StaleCount, int StalePieces,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? StaleValue,
+        IReadOnlyList<HomeStale> Stale,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PaymentTotal>? PaymentsToday);
+
     /// <summary>Custo e margem so existem na resposta para o Dono. SoldWithoutPrice: pecas vendidas antes de a venda guardar
     /// o preco, de produto ja excluido; ficam fora da receita e da margem.</summary>
     public record ReportSummary(int Days, DateTime From, DateTime To, int InQuantity, int OutQuantity, int SoldQuantity,
@@ -48,6 +68,8 @@ namespace backend.Services
         public const int CoverageDays = 30;
         /// <summary>Alerta de ruptura quando o estoque acaba em ate N dias.</summary>
         public const int AlertDays = 14;
+        /// <summary>Inicio: dias da serie (hoje e os 6 anteriores), quantos mais vendidos e a partir de quantos dias sem venda e parado.</summary>
+        public const int HomeDays = 7, HomeTop = 5, StaleDays = 30, HomeStaleMax = 50;
 
         private readonly AppDbContext _db;
         private readonly TimeSpan _offset;
@@ -142,6 +164,89 @@ namespace backend.Services
                 Forecast: forecast,
                 TopSellers: top,
                 Stale: stale);
+        }
+
+        /// <summary>
+        /// Inicio: pecas vendidas por dia nos ultimos 7 dias (com hoje) e na semana anterior, mais vendidos, parados e,
+        /// para o Dono, quanto entrou hoje em cada forma de pagamento. So vendas validas: perda, uso interno e venda desfeita nao contam.
+        /// Produto cadastrado ha menos de <see cref="StaleDays"/> dias nunca e parado.
+        /// </summary>
+        public async Task<HomeSummary> HomeAsync(bool includeMoney, CancellationToken ct)
+        {
+            var now = DateTime.UtcNow;
+            var todayStart = LocalTime.DayStartUtc(now, _offset);
+            var weekFrom = todayStart.AddDays(-(HomeDays - 1));
+            var previousFrom = weekFrom.AddDays(-HomeDays);
+            var staleBefore = now.AddDays(-StaleDays);
+
+            // mesma regra de StockMovement.IsSale, em SQL, sem as vendas desfeitas
+            var sales = _db.StockMovements.AsNoTracking()
+                .Where(m => m.Sale == null || m.Sale.UndoneAt == null)
+                .Where(m => m.Type == MovementTypes.Out && (m.SaleId != null || (m.Reason != null && m.Reason.ToLower() == "venda")));
+            var recent = await sales.Where(m => m.OccurredAt >= previousFrom && m.OccurredAt <= now)
+                .Select(m => new { m.ProductId, m.SaleId, m.Delta, m.OccurredAt }).ToListAsync(ct);
+            var week = recent.Where(m => m.OccurredAt >= weekFrom).ToList();
+
+            var byDay = week.GroupBy(m => LocalTime.Day(m.OccurredAt, _offset)).ToDictionary(g => g.Key, g => -g.Sum(m => m.Delta));
+            var firstDay = LocalTime.Day(weekFrom, _offset);
+            var days = Enumerable.Range(0, HomeDays).Select(i => firstDay.AddDays(i))
+                .Select(d => new HomeDay(d, byDay.GetValueOrDefault(d))).ToList();
+
+            var products = await _db.Products.AsNoTracking()
+                .Select(p => new { p.Id, p.Name, p.Category, p.ImageUpdatedAt, p.Quantity, p.Price, p.CreatedAt })
+                .ToListAsync(ct);
+            var byId = products.ToDictionary(p => p.Id);
+
+            // produto excluido sai da lista (nao ha ficha para abrir), mas as pecas dele continuam no total da semana
+            var top = week.Where(m => m.ProductId is int id && byId.ContainsKey(id))
+                .GroupBy(m => m.ProductId!.Value)
+                .Select(g => new { P = byId[g.Key], Pieces = -g.Sum(m => m.Delta) })
+                .OrderByDescending(x => x.Pieces).ThenBy(x => x.P.Name).Take(HomeTop)
+                .Select(x => new HomeTopSeller(x.P.Id, x.P.Name, x.P.Category, x.P.ImageUpdatedAt, x.Pieces))
+                .ToList();
+
+            var lastSold = await sales.Where(m => m.ProductId != null)
+                .GroupBy(m => m.ProductId)
+                .Select(g => new { ProductId = g.Key!.Value, Last = g.Max(m => m.OccurredAt) })
+                .ToDictionaryAsync(x => x.ProductId, x => x.Last, ct);
+            // ha mais tempo parado primeiro
+            var stale = products.Where(p => p.Quantity > 0 && p.CreatedAt <= staleBefore)
+                .Select(p => new { P = p, Sold = lastSold.TryGetValue(p.Id, out var last) ? last : (DateTime?)null })
+                .Where(x => (x.Sold ?? x.P.CreatedAt) <= staleBefore)
+                .OrderBy(x => x.Sold ?? x.P.CreatedAt).ThenByDescending(x => x.P.Quantity).ThenBy(x => x.P.Name)
+                .ToList();
+
+            IReadOnlyList<PaymentTotal>? payments = null;
+            if (includeMoney)
+            {
+                // preco do dia da venda; venda antiga sem preco gravado usa o atual do cadastro
+                var rows = await _db.StockMovements.AsNoTracking()
+                    .Where(m => m.SaleId != null && m.Type == MovementTypes.Out && m.Sale!.UndoneAt == null && m.Sale.CreatedAt >= todayStart)
+                    .Select(m => new { m.SaleId, m.Sale!.PaymentMethod, m.Delta, Price = m.UnitPrice ?? (decimal?)m.Product!.Price ?? 0m })
+                    .ToListAsync(ct);
+                payments = new[] { PaymentMethods.Pix, PaymentMethods.Cash, PaymentMethods.Debit, PaymentMethods.Credit }
+                    .Select(method =>
+                    {
+                        var of = rows.Where(r => r.PaymentMethod == method).ToList();
+                        return new PaymentTotal(method, of.Select(r => r.SaleId).Distinct().Count(), of.Sum(r => -r.Delta * r.Price));
+                    })
+                    .ToList();
+            }
+
+            return new HomeSummary(
+                WeekPieces: days.Sum(d => d.Pieces),
+                PreviousWeekPieces: -recent.Where(m => m.OccurredAt < weekFrom).Sum(m => m.Delta),
+                WeekSales: week.Where(m => m.SaleId != null).Select(m => m.SaleId).Distinct().Count(),
+                Week: days,
+                TopSellers: top,
+                StaleCount: stale.Count,
+                StalePieces: stale.Sum(x => x.P.Quantity),
+                StaleValue: includeMoney ? stale.Sum(x => x.P.Quantity * x.P.Price) : null,
+                Stale: stale.Take(HomeStaleMax)
+                    .Select(x => new HomeStale(x.P.Id, x.P.Name, x.P.Category, x.P.ImageUpdatedAt, x.P.Quantity,
+                        x.Sold ?? x.P.CreatedAt, x.Sold is null, includeMoney ? x.P.Quantity * x.P.Price : null))
+                    .ToList(),
+                PaymentsToday: payments);
         }
 
         /// <summary>Dias ate o primeiro tamanho que precisa de compra acabar (0 = ja esgotado); sem nenhum, ate o produto acabar.</summary>

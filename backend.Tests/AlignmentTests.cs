@@ -318,6 +318,127 @@ public class AlignmentTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await (await UserAsync("Visualizador")).GetAsync("/api/sales/today")).StatusCode);
     }
 
+    // ---------- Inicio (api/reports/home) ----------
+
+    private static async Task<JsonElement> HomeAsync(HttpClient c) => await c.GetFromJsonAsync<JsonElement>("/api/reports/home");
+
+    /// <summary>Leva a venda (e as saidas dela) para N dias atras.</summary>
+    private Task MoveSaleBackAsync(long saleId, int days) => Db(async db =>
+    {
+        await db.Sales.Where(s => s.Id == saleId).ExecuteUpdateAsync(u => u.SetProperty(s => s.CreatedAt, s => s.CreatedAt.AddDays(-days)));
+        return await db.StockMovements.Where(m => m.SaleId == saleId).ExecuteUpdateAsync(u => u.SetProperty(m => m.OccurredAt, m => m.OccurredAt.AddDays(-days)));
+    });
+
+    private Task CreatedDaysAgoAsync(int productId, int days) => Db(db =>
+        db.Products.Where(p => p.Id == productId).ExecuteUpdateAsync(u => u.SetProperty(p => p.CreatedAt, DateTime.UtcNow.AddDays(-days))));
+
+    [Fact]
+    public async Task Home_CountsOnlyValidSales_PerLocalDay()
+    {
+        var p = await CreateAsync("Semana", 10, 5, ("U", 100, 0));
+        var vid = p.Variants[0].Id;
+        await SellAsync(_admin, vid, 2);
+        var undone = await SellAsync(_admin, vid, 4);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsync($"/api/sales/{undone.Id}/undo", null)).StatusCode);
+        await LoseAsync(p.Id, vid, 3);                                   // perda nao e venda
+        await MoveSaleBackAsync((await SellAsync(_admin, vid, 5)).Id, 2);
+        await MoveSaleBackAsync((await SellAsync(_admin, vid, 7)).Id, 8);  // semana anterior
+        await MoveSaleBackAsync((await SellAsync(_admin, vid, 9)).Id, 20); // fora das duas semanas
+
+        var h = await HomeAsync(_admin);
+        var week = h.GetProperty("week").EnumerateArray().ToList();
+        Assert.Equal(7, week.Count);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+        Assert.Equal(today.ToString("yyyy-MM-dd"), week[6].GetProperty("date").GetString());
+        Assert.Equal(today.AddDays(-6).ToString("yyyy-MM-dd"), week[0].GetProperty("date").GetString());
+        Assert.Equal(2, week[6].GetProperty("pieces").GetInt32());
+        Assert.Equal(5, week[4].GetProperty("pieces").GetInt32());
+        Assert.Equal(7, h.GetProperty("weekPieces").GetInt32());
+        Assert.Equal(2, h.GetProperty("weekSales").GetInt32());
+        Assert.Equal(7, h.GetProperty("previousWeekPieces").GetInt32());
+    }
+
+    [Fact]
+    public async Task Home_TopSellers_AreTheFiveThatSoldMostPieces_InTheLastSevenDays()
+    {
+        var ids = new List<int>();
+        for (var i = 1; i <= 7; i++)
+        {
+            var p = await CreateAsync($"Peca {i}", 10, 5, ("U", 50, 0));
+            ids.Add(p.Id);
+            await SellAsync(_admin, p.Variants[0].Id, i);
+        }
+        // a que mais vendeu na semana passada nao entra; a excluida sai da lista, mas as pecas contam no total
+        var old = await CreateAsync("Antiga", 10, 5, ("U", 50, 0));
+        await MoveSaleBackAsync((await SellAsync(_admin, old.Variants[0].Id, 30)).Id, 8);
+        Assert.Equal(HttpStatusCode.NoContent, (await _admin.DeleteAsync($"/api/products/{ids[6]}")).StatusCode);
+
+        var h = await HomeAsync(_admin);
+        var top = h.GetProperty("topSellers").EnumerateArray().Select(t => (t.GetProperty("name").GetString()!, t.GetProperty("pieces").GetInt32())).ToList();
+        Assert.Equal(new[] { ("Peca 6", 6), ("Peca 5", 5), ("Peca 4", 4), ("Peca 3", 3), ("Peca 2", 2) }, top);
+        Assert.Equal(28, h.GetProperty("weekPieces").GetInt32());
+    }
+
+    [Fact]
+    public async Task Home_Stale_IsInStock_WithoutSaleForThirtyDays_AndNotNew()
+    {
+        async Task<GridProductResponse> Product(string name, int qty, int createdDaysAgo, int? soldDaysAgo = null)
+        {
+            var p = await CreateAsync(name, 10, 5, ("U", soldDaysAgo is null ? qty : qty + 1, 0));
+            if (soldDaysAgo is int d) await MoveSaleBackAsync((await SellAsync(_admin, p.Variants[0].Id, 1)).Id, d);
+            await CreatedDaysAgoAsync(p.Id, createdDaysAgo);
+            return p;
+        }
+        await Product("Nunca vendeu", 3, createdDaysAgo: 40);
+        await Product("Vendeu ha 35 dias", 2, createdDaysAgo: 90, soldDaysAgo: 35);
+        await Product("Vendeu ha 10 dias", 4, createdDaysAgo: 90, soldDaysAgo: 10);
+        await Product("Nova, sem venda", 5, createdDaysAgo: 5);
+        await Product("Esgotada", 0, createdDaysAgo: 90, soldDaysAgo: 60);
+        var lost = await Product("So perdeu", 2, createdDaysAgo: 90, soldDaysAgo: 45);
+        await LoseAsync(lost.Id, lost.Variants[0].Id, 1);               // perda recente nao tira da lista
+
+        var h = await HomeAsync(_admin);
+        var stale = h.GetProperty("stale").EnumerateArray().ToList();
+        // ha mais tempo parado primeiro: ultima venda ha 45 dias, cadastro ha 40 sem venda, ultima venda ha 35
+        Assert.Equal(new[] { "So perdeu", "Nunca vendeu", "Vendeu ha 35 dias" }, stale.Select(s => s.GetProperty("name").GetString()));
+        Assert.True(stale.Single(s => s.GetProperty("name").GetString() == "Nunca vendeu").GetProperty("neverSold").GetBoolean());
+        Assert.False(stale[0].GetProperty("neverSold").GetBoolean());
+        Assert.Equal(3, h.GetProperty("staleCount").GetInt32());
+        Assert.Equal(1 + 2 + 3, h.GetProperty("stalePieces").GetInt32());
+        Assert.Equal(60m, h.GetProperty("staleValue").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Home_PaymentsAndStaleValue_OnlyForOwner_SellerIsForbidden()
+    {
+        var p = await CreateAsync("Caixa", 100, 40, ("U", 50, 0));
+        var vid = p.Variants[0].Id;
+        await SellAsync(_admin, vid, 2);                                                   // Pix 200
+        Assert.Equal(HttpStatusCode.Created, (await _admin.PostAsJsonAsync("/api/sales",
+            new { paymentMethod = "Credito", items = new[] { new { variantId = vid, quantity = 1 } } })).StatusCode); // Credito 100
+        var undone = await SellAsync(_admin, vid, 5);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsync($"/api/sales/{undone.Id}/undo", null)).StatusCode);
+        await MoveSaleBackAsync((await SellAsync(_admin, vid, 3)).Id, 1);                 // ontem: fora de hoje
+        // preco mudou depois da venda: vale o do dia da venda
+        await Db(db => db.Products.Where(x => x.Id == p.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.Price, 999m)));
+        var stale = await CreateAsync("Parada", 25, 10, ("U", 4, 0));
+        await CreatedDaysAgoAsync(stale.Id, 40);
+
+        var h = await HomeAsync(_admin);
+        var pay = h.GetProperty("paymentsToday").EnumerateArray()
+            .Select(x => (x.GetProperty("method").GetString()!, x.GetProperty("sales").GetInt32(), x.GetProperty("amount").GetDecimal())).ToList();
+        Assert.Equal(new[] { ("Pix", 1, 200m), ("Dinheiro", 0, 0m), ("Debito", 0, 0m), ("Credito", 1, 100m) }, pay);
+        Assert.Equal(100m, h.GetProperty("staleValue").GetDecimal());
+        Assert.Equal(100m, h.GetProperty("stale")[0].GetProperty("valueAtPrice").GetDecimal());
+
+        var viewer = await HomeAsync(await UserAsync("Visualizador"));
+        Assert.False(viewer.TryGetProperty("paymentsToday", out _));
+        Assert.False(viewer.TryGetProperty("staleValue", out _));
+        Assert.False(viewer.GetProperty("stale")[0].TryGetProperty("valueAtPrice", out _));
+        Assert.Equal(h.GetProperty("weekPieces").GetInt32(), viewer.GetProperty("weekPieces").GetInt32());
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await UserAsync("Operador")).GetAsync("/api/reports/home")).StatusCode);
+    }
+
     // ---------- banco, mensagens e subida ----------
 
     [Theory]

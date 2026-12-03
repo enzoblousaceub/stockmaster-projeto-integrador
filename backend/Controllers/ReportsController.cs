@@ -23,5 +23,10 @@ namespace backend.Controllers
                     errors: new Dictionary<string, string> { ["days"] = "O periodo deve ter entre 7 e 365 dias." });
             return Ok(await _forecast.SummaryAsync(days, includeCost: User.IsInRole(Models.Roles.Admin), ct));
         }
+
+        // GET: api/reports/home  (resumo do Inicio; pagamentos e valor parado so para o Dono)
+        [HttpGet("home")]
+        public async Task<IActionResult> Home(CancellationToken ct) =>
+            Ok(await _forecast.HomeAsync(includeMoney: User.IsInRole(Models.Roles.Admin), ct));
     }
 }

@@ -88,8 +88,13 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 
 ### 2. Início (Dono e Consulta)
 *   **Hoje** (Dono): vendas e peças vendidas no dia, ontem e a média por dia dos últimos 7 dias completos.
+*   **Pagamentos de hoje** (Dono): quanto entrou em Pix, dinheiro, débito e crédito, com o preço do dia da venda.
+*   **Últimos 7 dias:** peças vendidas (comparadas com os 7 dias anteriores), número de vendas e um gráfico de peças por dia. Tocar num dia mostra o número dele.
 *   **Precisa repor:** tamanhos esgotados ou no mínimo.
 *   **Vai acabar logo:** tamanhos ainda acima do mínimo que, pelo ritmo de vendas dos últimos 30 dias, acabam em até 14 dias.
+*   **Mais vendidos:** os 5 produtos com mais peças vendidas nos últimos 7 dias.
+*   **Peças paradas:** produtos com estoque e sem venda há 30 dias ou mais (os cadastrados há menos de 30 dias não entram). O valor a preço de venda aparece só para o Dono.
+*   Tudo isso vem de uma chamada só, `GET /api/reports/home`. Vendas desfeitas, perdas e uso interno não contam como venda.
 *   Atalhos do Dono: registrar venda, chegou mercadoria e cadastrar produto.
 *   O Vendedor não tem essa tela: ao entrar, vai direto para **Vender**.
 
@@ -173,6 +178,7 @@ Gerar uma chave: `openssl rand -base64 32`.
 | `PATCH /api/products/{id}/quantity` `{delta, variantId}` | Admin |
 | `GET /api/products/{id}/movements`, `GET /api/movements?type=&from=&to=&limit=` | Admin, Visualizador |
 | `GET /api/reports/summary?days=30` (7 a 365) | Admin, Visualizador |
+| `GET /api/reports/home` (resumo do Início; pagamentos e valor parado só para Admin) | Admin, Visualizador |
 | `POST /api/sales` `{paymentMethod, items: [{variantId, quantity}]}` | Admin, Operador |
 | `GET /api/sales`, `GET /api/sales/today`, `GET /api/sales/{id}`, `POST /api/sales/{id}/undo` | Admin (todas), Operador (só as próprias) |
 | `GET` e `POST /api/users`, `PATCH /api/users/{id}`, `POST /api/users/{id}/reset`, `POST /api/users/{id}/desbloquear` | Admin |

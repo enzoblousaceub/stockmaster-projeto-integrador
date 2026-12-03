@@ -266,6 +266,35 @@ export interface TodaySales {
   latest: Sale[];
 }
 
+/** Resumo do Início (api/reports/home). Dinheiro (pagamentos e valor parado) só vem para o Dono. */
+export interface HomeSummary {
+  /** peças vendidas nos últimos 7 dias, com hoje */
+  weekPieces: number;
+  previousWeekPieces: number;
+  weekSales: number;
+  /** 7 dias, do mais antigo até hoje */
+  week: { date: string; pieces: number }[];
+  topSellers: { productId: number; name: string; category: string; imageUpdatedAt: string | null; pieces: number }[];
+  staleCount: number;
+  stalePieces: number;
+  staleValue?: number;
+  /** há mais tempo parado primeiro (até 50) */
+  stale: HomeStale[];
+  paymentsToday?: { method: PaymentMethod; sales: number; amount: number }[];
+}
+
+export interface HomeStale {
+  productId: number;
+  name: string;
+  category: string;
+  imageUpdatedAt: string | null;
+  quantity: number;
+  /** última venda ou, se nunca vendeu, o cadastro */
+  since: string;
+  neverSold: boolean;
+  valueAtPrice?: number;
+}
+
 export interface NewSale {
   paymentMethod: PaymentMethod;
   items: { variantId: number; quantity: number }[];
