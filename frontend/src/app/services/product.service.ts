@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
-import { Product, CreateProduct, UpdateProduct, DashboardStats, HomeSummary, Movement, MovementResult, NewMovement, ReportSummary, StockAlert, Sale, NewSale, TodaySales, ProductSuggestion, Taxonomy } from '../models/product.model';
+import { Product, CreateProduct, UpdateProduct, DashboardStats, HomeSummary, Movement, MovementResult, MonthlyReport, NewMovement, ReportSummary, StockAlert, Sale, NewSale, TodaySales, ProductSuggestion, Taxonomy } from '../models/product.model';
 
 @Injectable({
   providedIn: 'root'
@@ -113,5 +113,10 @@ export class ProductService {
 
   getReport(days = 30): Observable<ReportSummary> {
     return this.http.get<ReportSummary>('/api/reports/summary', { params: { days } });
+  }
+
+  /** Vendas por mês nos últimos 24 meses e o ano até hoje comparado ao mesmo período do ano anterior. */
+  getMonthly(): Observable<MonthlyReport> {
+    return this.http.get<MonthlyReport>('/api/reports/monthly');
   }
 }

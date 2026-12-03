@@ -14,5 +14,23 @@
 .bar { flex: 1; min-height: 0; border-radius: 2px 2px 0 0; opacity: 0.85; }
 .axis { display: flex; justify-content: space-between; margin-top: 4px; }
 .total { margin: 12px 0 0; text-align: right; }
+
+/* vendas por mes: barra cinza = mesmo mes do ano anterior, azul = este ano */
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; h2 { margin: 0; } }
+.periods--sm { padding: 3px; .period { min-height: 36px; padding: 0 12px; } }
+.year-row { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-bottom: 16px; > div { display: flex; flex-direction: column; gap: 2px; } }
+.year-now .kpi-value { font-size: 1.85rem; }
+.year-prev .kpi-value { font-size: 1.25rem; }
+.sw-now, .mbar-now { background: var(--sm-primary); }
+.sw-prev, .mbar-prev { background: var(--sm-border-strong); }
+.mchart { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-top: 22px; border-bottom: 1px solid var(--sm-border); }
+.month { position: relative; flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; min-width: 0; }
+.mbar { flex: 1; min-height: 0; border-radius: 4px 4px 0 0; }
+.mbar-now.partial { background: color-mix(in srgb, var(--sm-primary) 35%, transparent); }
+.best { position: absolute; left: 50%; transform: translate(-50%, -4px); margin-bottom: 0; white-space: nowrap; font-size: 0.75rem; font-weight: 700; color: var(--sm-text); pointer-events: none; }
+.maxis { display: flex; gap: 6px; margin-top: 4px; line-height: 1.25; span { flex: 1; min-width: 0; text-align: center; } b { color: var(--sm-text-2); font-weight: 600; } }
+.panel .maxis + .hint { margin: 14px 0 4px; }
+.as-table { margin-top: 4px; summary { cursor: pointer; color: var(--sm-primary); font-weight: 600; min-height: 40px; display: flex; align-items: center; } }
+@media (max-width: 599px) { .mchart, .maxis { gap: 3px; } .mbar { border-radius: 3px 3px 0 0; } .maxis { font-size: 0.7rem; } }
 @media (max-width: 899px) { .cols { grid-template-columns: 1fr; } }
 @media (max-width: 599px) { .hide-sm { display: none; } .tbl th, .tbl td { padding-inline: 8px; &:first-child { padding-left: 16px; } &:last-child { padding-right: 16px; } } .periods { width: 100%; } .period { flex: 1; } }

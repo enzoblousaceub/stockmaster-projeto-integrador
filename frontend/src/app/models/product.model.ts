@@ -161,6 +161,35 @@ export interface ReportSummary {
   stale: { productId: number; name: string; category: string; quantity: number; valueAtPrice: number; valueAtCost?: number; lastSoldAt: string | null }[];
 }
 
+/** Vendas de um mês (horário de Brasília). Margem só vem para o Dono. */
+export interface MonthPoint {
+  year: number;
+  /** 1 a 12 */
+  month: number;
+  pieces: number;
+  sales: number;
+  revenue: number;
+  margin?: number;
+}
+
+export interface PeriodTotal {
+  /** yyyy-MM-dd */
+  from: string;
+  to: string;
+  pieces: number;
+  sales: number;
+  revenue: number;
+}
+
+/** api/reports/monthly: 24 meses (o atual, em andamento, por último) e o ano até hoje x mesmo período do ano anterior. */
+export interface MonthlyReport {
+  /** yyyy-MM-dd, dia de hoje na loja */
+  today: string;
+  months: MonthPoint[];
+  yearToDate: PeriodTotal;
+  previousYearToDate: PeriodTotal;
+}
+
 /** Rótulo exibido para o tipo (a API usa "Saida" sem acento). */
 export const MOVEMENT_LABEL: Record<MovementType, string> = { Entrada: 'Entrada', Saida: 'Saída', Ajuste: 'Ajuste' };
 
