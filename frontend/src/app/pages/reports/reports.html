@@ -36,6 +36,66 @@
           <p class="hint">{{ r.soldWithoutPrice | number }} {{ r.soldWithoutPrice === 1 ? 'peça vendida ficou' : 'peças vendidas ficaram' }} fora das vendas estimadas: são vendas antigas, sem preço gravado, de produtos já excluídos.</p>
         }
 
+        @if (monthly(); as mo) {
+          <section class="panel chart-panel" aria-labelledby="monthly-title">
+            <div class="panel-head">
+              <h2 id="monthly-title"><mat-icon aria-hidden="true">calendar_month</mat-icon>Vendas por mês</h2>
+              <div class="periods periods--sm" role="radiogroup" aria-label="Medida do gráfico">
+                <button type="button" role="radio" class="period" [class.on]="measure() === 'revenue'" [attr.aria-checked]="measure() === 'revenue'" (click)="measure.set('revenue')">R$</button>
+                <button type="button" role="radio" class="period" [class.on]="measure() === 'pieces'" [attr.aria-checked]="measure() === 'pieces'" (click)="measure.set('pieces')">Peças</button>
+              </div>
+            </div>
+
+            @if (yearCompare(); as y) {
+              <div class="year-row">
+                <div class="year-now">
+                  <span class="kpi-label">{{ y.year }} até {{ y.until }}</span>
+                  <span class="kpi-value num">{{ fmt(y.now) }}</span>
+                  @if (y.change !== null) {
+                    <span class="kpi-sub"><b [class.pos]="y.change >= 0.5" [class.neg]="y.change <= -0.5">{{ pct(y.change) }}</b> sobre {{ y.year - 1 }} no mesmo período</span>
+                  }
+                </div>
+                <div class="year-prev">
+                  <span class="kpi-label">{{ y.year - 1 }} até {{ y.until }}</span>
+                  <span class="kpi-value num muted">{{ fmt(y.before) }}</span>
+                </div>
+              </div>
+            }
+
+            <div class="legend" aria-hidden="true"><span class="sw sw-now"></span>Últimos 12 meses <span class="sw sw-prev"></span>Mesmo mês do ano anterior</div>
+            <div class="mchart" role="img" [attr.aria-label]="'Vendas por mês nos últimos 12 meses, comparadas ao mesmo mês do ano anterior. Detalhes na tabela abaixo.'">
+              @for (b of monthBars(); track b.key) {
+                <div class="month" [title]="b.label + '/' + b.year + ': ' + fmt(b.value) + (b.partial ? ' (até hoje)' : '') + '\n' + b.label + '/' + (b.year - 1) + ': ' + fmt(b.prev)">
+                  @if (b.key === bestMonth()) { <span class="best num" [style.bottom.%]="b.pct">{{ fmt(b.value, true) }}</span> }
+                  <span class="mbar mbar-prev" [style.height.%]="b.prevPct"></span>
+                  <span class="mbar mbar-now" [class.partial]="b.partial" [style.height.%]="b.pct"></span>
+                </div>
+              }
+            </div>
+            <div class="maxis muted small" aria-hidden="true">
+              @for (b of monthBars(); track b.key) {
+                <span>{{ b.label }}@if (b.showYear) {<br><b>{{ b.year }}</b>}</span>
+              }
+            </div>
+            <p class="hint">{{ monthNames[mo.months[23].month - 1] }}/{{ mo.months[23].year }} ainda em andamento (barra clara). Os valores usam o preço do dia de cada venda.</p>
+
+            <details class="as-table">
+              <summary>Ver em tabela</summary>
+              <div class="tbl-wrap"><table class="tbl">
+                <caption class="sr-only">Vendas por mês, com o mesmo mês do ano anterior</caption>
+                <thead><tr><th scope="col">Mês</th><th scope="col" class="r">{{ measure() === 'revenue' ? 'Vendas (R$)' : 'Peças' }}</th><th scope="col" class="r">Ano anterior</th><th scope="col" class="r">Variação</th></tr></thead>
+                <tbody>
+                  @for (b of monthBars(); track b.key) {
+                    <tr><td>{{ b.label }}/{{ b.year }}@if (b.partial) { <span class="muted small"> (até hoje)</span> }</td><td class="r num">{{ fmt(b.value) }}</td><td class="r num">{{ fmt(b.prev) }}</td><td class="r num" [class.pos]="!b.partial && (b.change ?? 0) >= 0.5" [class.neg]="!b.partial && (b.change ?? 0) <= -0.5">{{ b.partial ? '—' : pct(b.change) }}</td></tr>
+                  }
+                </tbody>
+              </table></div>
+            </details>
+          </section>
+        } @else if (monthlyFailed()) {
+          <section class="panel"><p class="empty">Não foi possível carregar as vendas por mês. <button type="button" class="btn" (click)="loadMonthly()">Tentar novamente</button></p></section>
+        }
+
         <section class="panel chart-panel" aria-labelledby="chart-title">
           <h2 id="chart-title"><mat-icon aria-hidden="true">bar_chart</mat-icon>Entradas e saídas por dia</h2>
           <div class="legend" aria-hidden="true"><span class="sw sw-in"></span>Entradas <span class="sw sw-out"></span>Saídas</div>

@@ -48,7 +48,7 @@ while IFS= read -r l; do l="${l%$'\r'}"; case "$l" in ''|\#*) ;; *) export "${l%
 dotnet run
 ```
 > [!IMPORTANT]
-> O backend roda em **http://localhost:8080** e aplica as migrations ao subir. Em desenvolvimento, se não houver nenhum produto, ele cria os dados de demonstração (uma loja de roupas com 45 dias de histórico; `Seed:Enabled=true` em `appsettings.Development.json`). Em produção o seed fica **desligado** (`Seed__Enabled=false`).
+> O backend roda em **http://localhost:8080** e aplica as migrations ao subir. Em desenvolvimento, se não houver nenhum produto, ele cria os dados de demonstração (uma loja de roupas com 24 meses de histórico, com as datas fortes do varejo e peças de estação; `Seed:Enabled=true` em `appsettings.Development.json`). Para incluir fotos, aponte `Seed__ImagesPath` para uma pasta em que o nome de cada arquivo seja o nome do produto (ex.: `Calça Jeans Slim.jpg`; JPEG, PNG ou WebP até 2 MB). Em produção o seed fica **desligado** (`Seed__Enabled=false`).
 
 Para testar como vendedor em desenvolvimento, defina `Seed__TestEmail`, `Seed__TestSenha` e `Seed__TestPerfil=Operador` antes de subir o backend.
 
@@ -119,6 +119,7 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 
 ### 6. Relatórios (Dono e Consulta)
 *   Período de 7, 30 ou 90 dias: entradas, saídas e vendas estimadas. Custo e margem só para o Dono. O valor do estoque (a custo e a preço de venda) não aparece na tela por enquanto, mas a API continua calculando.
+*   **Vendas por mês** (não depende do período escolhido): os últimos 12 meses, cada um ao lado do mesmo mês do ano anterior, em R$ ou em peças, com tabela. No topo, o ano até hoje comparado ao mesmo período do ano anterior (comparação justa, já que o mês atual ainda não acabou). Vem de `GET /api/reports/monthly` (24 meses; margem só para o Dono).
 *   Os totais e o gráfico usam o mesmo critério: contam também os produtos já excluídos e ignoram ajustes e vendas desfeitas.
 *   Perda e uso interno contam como saída, mas não como venda: ficam fora da receita, da margem e dos mais vendidos.
 *   Gráfico diário, **reposição sugerida**, **mais vendidos**, **parados**, previsão dos demais produtos e últimas movimentações.
@@ -156,6 +157,7 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 | `RateLimit__ReadPerMinute`, `RateLimit__WritePerMinute` | Limite por IP na API (padrão: 300 e 120) |
 | `RateLimit__LoginFailuresPerMinute` | Falhas de login por IP por minuto (padrão: 20) |
 | `Seed__Enabled` | Dados de demonstração. Nunca ligue em produção |
+| `Seed__ImagesPath` | Pasta com as fotos da demonstração (opcional; nome do arquivo = nome do produto) |
 
 Gerar uma chave: `openssl rand -base64 32`.
 
@@ -179,6 +181,7 @@ Gerar uma chave: `openssl rand -base64 32`.
 | `GET /api/products/{id}/movements`, `GET /api/movements?type=&from=&to=&limit=` | Admin, Visualizador |
 | `GET /api/reports/summary?days=30` (7 a 365) | Admin, Visualizador |
 | `GET /api/reports/home` (resumo do Início; pagamentos e valor parado só para Admin) | Admin, Visualizador |
+| `GET /api/reports/monthly` (vendas por mês em 24 meses e ano até hoje x ano anterior; margem só para Admin) | Admin, Visualizador |
 | `POST /api/sales` `{paymentMethod, items: [{variantId, quantity}]}` | Admin, Operador |
 | `GET /api/sales`, `GET /api/sales/today`, `GET /api/sales/{id}`, `POST /api/sales/{id}/undo` | Admin (todas), Operador (só as próprias) |
 | `GET` e `POST /api/users`, `PATCH /api/users/{id}`, `POST /api/users/{id}/reset`, `POST /api/users/{id}/desbloquear` | Admin |

@@ -439,6 +439,62 @@ public class AlignmentTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await (await UserAsync("Operador")).GetAsync("/api/reports/home")).StatusCode);
     }
 
+    // ---------- Vendas por mes (api/reports/monthly) ----------
+
+    [Fact]
+    public async Task Monthly_Has24LocalMonths_CountsOnlyValidSales_MarginOnlyForOwner()
+    {
+        var p = await CreateAsync("Mensal", 100, 40, ("U", 200, 0));
+        var vid = p.Variants[0].Id;
+        await SellAsync(_admin, vid, 2);
+        var undone = await SellAsync(_admin, vid, 4);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsync($"/api/sales/{undone.Id}/undo", null)).StatusCode);
+        await LoseAsync(p.Id, vid, 3);                                       // perda nao e venda
+        await MoveSaleBackAsync((await SellAsync(_admin, vid, 5)).Id, 400);  // ano passado
+        await MoveSaleBackAsync((await SellAsync(_admin, vid, 1)).Id, 400);
+        await MoveSaleBackAsync((await SellAsync(_admin, vid, 7)).Id, 800);  // antes dos 24 meses
+        // preco mudou depois das vendas: vale o do dia da venda
+        await Db(db => db.Products.Where(x => x.Id == p.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.Price, 999m)));
+
+        var r = await _admin.GetFromJsonAsync<JsonElement>("/api/reports/monthly");
+        var months = r.GetProperty("months").EnumerateArray().ToList();
+        Assert.Equal(24, months.Count);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+        Assert.Equal(today.ToString("yyyy-MM-dd"), r.GetProperty("today").GetString());
+        (int, int) Ym(JsonElement m) => (m.GetProperty("year").GetInt32(), m.GetProperty("month").GetInt32());
+        Assert.Equal((today.Year, today.Month), Ym(months[23]));
+        var first = new DateOnly(today.Year, today.Month, 1).AddMonths(-23);
+        Assert.Equal((first.Year, first.Month), Ym(months[0]));
+
+        var current = months[23];
+        Assert.Equal(2, current.GetProperty("pieces").GetInt32());
+        Assert.Equal(1, current.GetProperty("sales").GetInt32());
+        Assert.Equal(200m, current.GetProperty("revenue").GetDecimal());
+        Assert.Equal(120m, current.GetProperty("margin").GetDecimal());
+
+        var ago = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3).AddDays(-400));
+        var last = months.Single(m => Ym(m) == (ago.Year, ago.Month));
+        Assert.Equal(6, last.GetProperty("pieces").GetInt32());
+        Assert.Equal(2, last.GetProperty("sales").GetInt32());
+        Assert.Equal(600m, last.GetProperty("revenue").GetDecimal());
+        Assert.Equal(8, months.Sum(m => m.GetProperty("pieces").GetInt32()));
+
+        // ano ate hoje x mesmo periodo do ano anterior
+        var ytd = r.GetProperty("yearToDate");
+        Assert.Equal($"{today.Year}-01-01", ytd.GetProperty("from").GetString());
+        Assert.Equal(2, ytd.GetProperty("pieces").GetInt32());
+        Assert.Equal(200m, ytd.GetProperty("revenue").GetDecimal());
+        var prev = r.GetProperty("previousYearToDate");
+        Assert.Equal(today.AddYears(-1).ToString("yyyy-MM-dd"), prev.GetProperty("to").GetString());
+        var inPrev = ago >= new DateOnly(today.Year - 1, 1, 1) && ago <= today.AddYears(-1);
+        Assert.Equal(inPrev ? 6 : 0, prev.GetProperty("pieces").GetInt32());
+
+        var viewer = await (await UserAsync("Visualizador")).GetFromJsonAsync<JsonElement>("/api/reports/monthly");
+        Assert.False(viewer.GetProperty("months")[23].TryGetProperty("margin", out _));
+        Assert.Equal(200m, viewer.GetProperty("months")[23].GetProperty("revenue").GetDecimal());
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await UserAsync("Operador")).GetAsync("/api/reports/monthly")).StatusCode);
+    }
+
     // ---------- banco, mensagens e subida ----------
 
     [Theory]

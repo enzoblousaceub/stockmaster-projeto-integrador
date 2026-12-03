@@ -28,5 +28,10 @@ namespace backend.Controllers
         [HttpGet("home")]
         public async Task<IActionResult> Home(CancellationToken ct) =>
             Ok(await _forecast.HomeAsync(includeMoney: User.IsInRole(Models.Roles.Admin), ct));
+
+        // GET: api/reports/monthly  (vendas por mes nos ultimos 24 meses; margem so para o Dono)
+        [HttpGet("monthly")]
+        public async Task<IActionResult> Monthly(CancellationToken ct) =>
+            Ok(await _forecast.MonthlyAsync(includeCost: User.IsInRole(Models.Roles.Admin), ct));
     }
 }

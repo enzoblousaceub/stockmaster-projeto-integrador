@@ -44,6 +44,18 @@ namespace backend.Services
         IReadOnlyList<HomeStale> Stale,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PaymentTotal>? PaymentsToday);
 
+    /// <summary>Vendas de um mes local. Margem so para o Dono.</summary>
+    public record MonthPoint(int Year, int Month, int Pieces, int Sales, decimal Revenue,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Margin);
+
+    /// <summary>Total de vendas de um periodo.</summary>
+    public record PeriodTotal(DateOnly From, DateOnly To, int Pieces, int Sales, decimal Revenue);
+
+    /// <summary>Vendas por mes nos ultimos <see cref="ForecastService.MonthlyMonths"/> meses, o atual (em andamento) por ultimo.
+    /// YearToDate: de 1o de janeiro ate hoje; PreviousYearToDate: o mesmo periodo do ano anterior (comparacao justa,
+    /// ja que o mes atual ainda nao acabou).</summary>
+    public record MonthlyReport(DateOnly Today, IReadOnlyList<MonthPoint> Months, PeriodTotal YearToDate, PeriodTotal PreviousYearToDate);
+
     /// <summary>Custo e margem so existem na resposta para o Dono. SoldWithoutPrice: pecas vendidas antes de a venda guardar
     /// o preco, de produto ja excluido; ficam fora da receita e da margem.</summary>
     public record ReportSummary(int Days, DateTime From, DateTime To, int InQuantity, int OutQuantity, int SoldQuantity,
@@ -70,6 +82,8 @@ namespace backend.Services
         public const int AlertDays = 14;
         /// <summary>Inicio: dias da serie (hoje e os 6 anteriores), quantos mais vendidos e a partir de quantos dias sem venda e parado.</summary>
         public const int HomeDays = 7, HomeTop = 5, StaleDays = 30, HomeStaleMax = 50;
+        /// <summary>Relatorio mensal: 24 meses, para comparar cada mes com o mesmo mes do ano anterior.</summary>
+        public const int MonthlyMonths = 24;
 
         private readonly AppDbContext _db;
         private readonly TimeSpan _offset;
@@ -247,6 +261,57 @@ namespace backend.Services
                         x.Sold ?? x.P.CreatedAt, x.Sold is null, includeMoney ? x.P.Quantity * x.P.Price : null))
                     .ToList(),
                 PaymentsToday: payments);
+        }
+
+        /// <summary>
+        /// Vendas por mes local (pecas, numero de vendas, valor e, para o Dono, margem) do mes atual e dos 23 anteriores,
+        /// todos presentes (zeros incluidos). Mesmas regras do Inicio: so vendas validas; preco e custo do dia da venda, e venda
+        /// antiga sem preco gravado usa o atual do cadastro (de produto ja excluido fica fora do valor).
+        /// </summary>
+        public async Task<MonthlyReport> MonthlyAsync(bool includeCost, CancellationToken ct)
+        {
+            var now = DateTime.UtcNow;
+            var today = LocalTime.Day(now, _offset);
+            var first = new DateOnly(today.Year, today.Month, 1).AddMonths(-(MonthlyMonths - 1));
+            var fromUtc = DateTime.SpecifyKind(first.ToDateTime(TimeOnly.MinValue).Subtract(_offset), DateTimeKind.Utc);
+
+            var rows = await _db.StockMovements.AsNoTracking()
+                .Where(m => m.Sale == null || m.Sale.UndoneAt == null)
+                .Where(m => m.Type == MovementTypes.Out && (m.SaleId != null || (m.Reason != null && m.Reason.ToLower() == "venda")))
+                .Where(m => m.OccurredAt >= fromUtc && m.OccurredAt <= now)
+                .Select(m => new
+                {
+                    m.SaleId, m.Delta, m.OccurredAt,
+                    Price = m.UnitPrice ?? (decimal?)m.Product!.Price,
+                    Cost = m.UnitCost ?? (decimal?)m.Product!.Cost
+                })
+                .ToListAsync(ct);
+
+            var local = rows.Select(r => new { r.SaleId, r.Delta, r.Price, r.Cost, Day = LocalTime.Day(r.OccurredAt, _offset) }).ToList();
+            // saida manual antiga com motivo "Venda" (sem SaleId) conta como uma venda
+            int SalesCount<T>(IEnumerable<T> of, Func<T, long?> saleId) =>
+                of.Where(r => saleId(r) != null).Select(saleId).Distinct().Count() + of.Count(r => saleId(r) == null);
+
+            var byMonth = local.ToLookup(r => (r.Day.Year, r.Day.Month));
+            var months = Enumerable.Range(0, MonthlyMonths).Select(i => first.AddMonths(i)).Select(d =>
+            {
+                var of = byMonth[(d.Year, d.Month)].ToList();
+                return new MonthPoint(d.Year, d.Month,
+                    Pieces: -of.Sum(r => r.Delta),
+                    Sales: SalesCount(of, r => r.SaleId),
+                    Revenue: of.Sum(r => -r.Delta * (r.Price ?? 0)),
+                    Margin: includeCost ? of.Sum(r => -r.Delta * ((r.Price ?? 0) - (r.Cost ?? 0))) : null);
+            }).ToList();
+
+            PeriodTotal Total(DateOnly from, DateOnly to)
+            {
+                var of = local.Where(r => r.Day >= from && r.Day <= to).ToList();
+                return new PeriodTotal(from, to, -of.Sum(r => r.Delta), SalesCount(of, r => r.SaleId), of.Sum(r => -r.Delta * (r.Price ?? 0)));
+            }
+
+            return new MonthlyReport(today, months,
+                YearToDate: Total(new DateOnly(today.Year, 1, 1), today),
+                PreviousYearToDate: Total(new DateOnly(today.Year - 1, 1, 1), today.AddYears(-1)));
         }
 
         /// <summary>Dias ate o primeiro tamanho que precisa de compra acabar (0 = ja esgotado); sem nenhum, ate o produto acabar.</summary>
