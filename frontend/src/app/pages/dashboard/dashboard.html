@@ -69,6 +69,20 @@
               } @else {
                 <p class="lead">Não deu para carregar as vendas de hoje.</p>
               }
+              @if (payments(); as pay) {
+                <h3 class="sub-title" id="pay-title">Pagamentos de hoje</h3>
+                <ul class="pay" aria-labelledby="pay-title">
+                  @for (p of pay.items; track p.method) {
+                    <li class="pay-item" [class.pay-item--zero]="p.sales === 0">
+                      <mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>
+                      <span class="pay-label">{{ paymentLabel[p.method] }}</span>
+                      <span class="pay-value num">{{ p.amount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</span>
+                      <span class="pay-sub">{{ p.sales === 1 ? '1 venda' : p.sales + ' vendas' }}</span>
+                    </li>
+                  }
+                </ul>
+                <p class="pay-total">Total de hoje <strong class="num">{{ pay.total | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</strong></p>
+              }
               @if (todaySales()?.latest?.length) {
                 <ul class="list">
                   @for (s of todaySales()!.latest; track s.id) {
@@ -89,6 +103,57 @@
             </div>
           </section>
         }
+
+        <section aria-labelledby="week-title">
+          <h2 class="section-title" id="week-title">Últimos 7 dias</h2>
+          @if (home(); as h) {
+            <div class="kpis kpis-2">
+              <div class="kpi">
+                <span class="kpi-label">Peças vendidas</span>
+                <span class="kpi-value">{{ h.weekPieces }}</span>
+                @if (weekChange(); as c) {
+                  <span class="kpi-sub trend" [class.trend--up]="c > 0" [class.trend--down]="c < 0">
+                    <mat-icon aria-hidden="true">{{ c > 0 ? 'trending_up' : 'trending_down' }}</mat-icon>
+                    {{ c > 0 ? c + '% a mais' : -c + '% a menos' }} que nos 7 dias antes
+                  </span>
+                } @else if (weekChange() === 0) {
+                  <span class="kpi-sub">igual aos 7 dias antes</span>
+                } @else {
+                  <span class="kpi-sub">sem vendas nos 7 dias antes</span>
+                }
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Vendas</span>
+                <span class="kpi-value">{{ h.weekSales }}</span>
+                <span class="kpi-sub">no balcão</span>
+              </div>
+            </div>
+            <div class="week">
+              <div class="bars" role="group" aria-label="Peças vendidas por dia, toque num dia para ver o número">
+                @for (b of bars(); track b.date; let i = $index) {
+                  <button type="button" class="bar" [class.bar--on]="i === selectedDay()" [attr.aria-pressed]="i === selectedDay()"
+                    [attr.aria-label]="b.long + ': ' + pieces(b.pieces)" (click)="selectedDay.set(i)">
+                    <span class="bar-track"><span class="bar-fill" [style.height.%]="b.height" [class.bar-fill--zero]="b.pieces === 0"></span></span>
+                    <span class="bar-label">{{ b.label }}</span>
+                  </button>
+                }
+              </div>
+              @if (selectedBar(); as b) {
+                <p class="readout" aria-live="polite"><span class="readout-day">{{ b.long }}</span><span class="sr-only">: </span><strong class="num">{{ pieces(b.pieces) }}</strong></p>
+              }
+              <!-- a caixa esconde: tabela não encolhe com .sr-only no Safari e alargava a página no celular -->
+              <div class="sr-only">
+                <table>
+                  <caption>Peças vendidas por dia nos últimos 7 dias</caption>
+                  <tr><th scope="col">Dia</th><th scope="col">Peças</th></tr>
+                  @for (b of bars(); track b.date) { <tr><td>{{ b.long }}</td><td>{{ b.pieces }}</td></tr> }
+                </table>
+              </div>
+            </div>
+          } @else {
+            <p class="muted lead">Não deu para carregar o resumo da semana.</p>
+          }
+        </section>
 
         <section aria-labelledby="alerts-title">
           <h2 class="section-title" id="alerts-title">Precisa repor</h2>
@@ -155,6 +220,72 @@
             }
           }
         </section>
+
+        @if (home(); as h) {
+          <section aria-labelledby="top-title">
+            <h2 class="section-title" id="top-title">Mais vendidos</h2>
+            @if (h.topSellers.length === 0) {
+              <p class="muted lead">Nenhuma venda nos últimos 7 dias.</p>
+            } @else {
+              <p class="muted lead">Peças vendidas nos últimos 7 dias.</p>
+              <ol class="list">
+                @for (t of h.topSellers; track t.productId; let i = $index) {
+                  <li>
+                    <a class="list-row" [routerLink]="['/products', t.productId]">
+                      <span class="rank num" aria-hidden="true">{{ i + 1 }}</span>
+                      @if (topImage(t); as src) { <img class="thumb" [src]="src" alt=""> }
+                      @else { <span class="thumb"><app-garment [of]="t.category + ' ' + t.name" /></span> }
+                      <div class="grow">
+                        <div class="title">{{ t.name }}</div>
+                        <div class="sub"><strong class="qty num">{{ pieces(t.pieces) }}</strong> · {{ t.category }}</div>
+                      </div>
+                    </a>
+                  </li>
+                }
+              </ol>
+            }
+          </section>
+
+          <section aria-labelledby="stale-title">
+            <h2 class="section-title" id="stale-title">Peças paradas</h2>
+            @if (h.staleCount === 0) {
+              <p class="ok-line"><mat-icon aria-hidden="true">check_circle</mat-icon> Nada parado: tudo vendeu nos últimos 30 dias.</p>
+            } @else {
+              <p class="muted lead">
+                {{ h.staleCount }} {{ h.staleCount === 1 ? 'produto' : 'produtos' }} ({{ pieces(h.stalePieces) }}) sem vender há 30 dias ou mais.
+                @if (h.staleValue !== undefined) { São <strong class="num">{{ h.staleValue | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</strong> a preço de venda. }
+              </p>
+              <ul class="list">
+                @for (s of visibleStale(); track s.productId) {
+                  <li>
+                    <a class="list-row" [routerLink]="['/products', s.productId]">
+                      @if (topImage(s); as src) { <img class="thumb" [src]="src" alt=""> }
+                      @else { <span class="thumb"><app-garment [of]="s.category + ' ' + s.name" /></span> }
+                      <div class="grow">
+                        <div class="title">{{ s.name }}</div>
+                        <div class="sub">
+                          <strong class="qty num">{{ pieces(s.quantity) }}</strong>
+                          @if (s.valueAtPrice !== undefined) { · {{ s.valueAtPrice | currency: 'BRL' : 'symbol' : '1.0-0' : 'pt-BR' }} }
+                        </div>
+                        <div class="sub">{{ staleSub(s) }}</div>
+                      </div>
+                    </a>
+                  </li>
+                }
+              </ul>
+              @if (h.stale.length > 5) {
+                <button type="button" class="btn btn-ghost more" (click)="showAllStale.set(!showAllStale())">
+                  {{ showAllStale() ? 'Mostrar menos' : 'Mostrar todos (' + h.stale.length + ')' }}
+                </button>
+              }
+            }
+          </section>
+        } @else {
+          <section aria-labelledby="top-title">
+            <h2 class="section-title" id="top-title">Mais vendidos e peças paradas</h2>
+            <p class="muted lead">Não deu para carregar agora.</p>
+          </section>
+        }
       }
     }
   }

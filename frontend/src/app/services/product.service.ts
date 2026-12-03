@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
-import { Product, CreateProduct, UpdateProduct, DashboardStats, Movement, MovementResult, NewMovement, ReportSummary, StockAlert, Sale, NewSale, TodaySales, ProductSuggestion, Taxonomy } from '../models/product.model';
+import { Product, CreateProduct, UpdateProduct, DashboardStats, HomeSummary, Movement, MovementResult, NewMovement, ReportSummary, StockAlert, Sale, NewSale, TodaySales, ProductSuggestion, Taxonomy } from '../models/product.model';
 
 @Injectable({
   providedIn: 'root'
@@ -106,6 +106,11 @@ export class ProductService {
   }
 
   // ---------- relatórios ----------
+  /** Resumo do Início numa chamada: semana, mais vendidos, parados e (Dono) pagamentos de hoje. */
+  getHome(): Observable<HomeSummary> {
+    return this.http.get<HomeSummary>('/api/reports/home');
+  }
+
   getReport(days = 30): Observable<ReportSummary> {
     return this.http.get<ReportSummary>('/api/reports/summary', { params: { days } });
   }
