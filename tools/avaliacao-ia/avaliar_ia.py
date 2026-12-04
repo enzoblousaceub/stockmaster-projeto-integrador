@@ -190,11 +190,18 @@ def chamar_gemini(chave, modelos, imagem, esquema):
     """Devolve (resposta_dict | None, modelo_usado, erro). Mesma logica de reserva da producao."""
     import base64
     corpo = json.dumps({
-        "contents": [{"parts": [
-            {"text": PROMPT},
+        # mesma configuracao do GeminiVisionService: prompt como instrucao de sistema, raciocinio minimo,
+        # resolucao baixa e sem temperature (ignorada pelos modelos 3.6+)
+        "systemInstruction": {"parts": [{"text": PROMPT}]},
+        "contents": [{"role": "user", "parts": [
             {"inline_data": {"mime_type": mime_de(imagem), "data": base64.b64encode(imagem).decode()}},
         ]}],
-        "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json", "responseSchema": esquema},
+        "generationConfig": {
+            "responseMimeType": "application/json", "responseSchema": esquema,
+            "thinkingConfig": {"thinkingLevel": "MINIMAL"},
+            "mediaResolution": "MEDIA_RESOLUTION_" + (os.environ.get("Gemini__MediaResolution") or "low").upper(),
+            "maxOutputTokens": 512,
+        },
     }).encode()
     ultimo_erro = ""
     for modelo in modelos:
@@ -329,8 +336,8 @@ def main():
     chave = os.environ.get("Gemini__ApiKey") or os.environ.get("GEMINI_API_KEY")
     if not chave:
         sys.exit("Defina a variavel de ambiente Gemini__ApiKey (a chave nunca vai no codigo).")
-    principal = os.environ.get("Gemini__Model") or "gemini-flash-lite-latest"
-    reserva = os.environ.get("Gemini__FallbackModel") or "gemini-flash-latest"
+    principal = os.environ.get("Gemini__Model") or "gemini-3.5-flash-lite"
+    reserva = os.environ.get("Gemini__FallbackModel") or "gemini-3.6-flash"
     modelos = [principal] if principal == reserva else [principal, reserva]
     esquema = schema(tipos, generos, cores)
 

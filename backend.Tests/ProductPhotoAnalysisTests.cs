@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using backend.Ai;
+using Microsoft.Extensions.Configuration;
 
 namespace backend.Tests;
 
@@ -106,5 +107,31 @@ public class ProductPhotoAnalysisTests : IClassFixture<ApiFactory>
         var s = GeminiVisionService.Parse(json)!;
         Assert.Equal(200, s.Name.Length);
         Assert.Equal(500, s.Description!.Length);
+    }
+
+    [Theory]
+    [InlineData(429, true)]  // limite/cota do modelo
+    [InlineData(503, true)]  // sobrecarga
+    [InlineData(404, true)]  // modelo descontinuado
+    [InlineData(400, false)] // pedido invalido: outro modelo daria o mesmo erro
+    [InlineData(401, false)] // chave invalida
+    [InlineData(403, false)] // chave bloqueada ou sem permissao
+    [InlineData(500, false)]
+    public void ShouldTryNextModel_OnlyForModelProblems(int status, bool expected)
+    {
+        Assert.Equal(expected, GeminiVisionService.ShouldTryNextModel(status));
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("chave-de-teste", true)]
+    public void IsConfigured_DependsOnApiKey(string? key, bool expected)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Gemini:ApiKey"] = key })
+            .Build();
+        var service = new GeminiVisionService(config, Microsoft.Extensions.Logging.Abstractions.NullLogger<GeminiVisionService>.Instance);
+        Assert.Equal(expected, service.IsConfigured);
     }
 }

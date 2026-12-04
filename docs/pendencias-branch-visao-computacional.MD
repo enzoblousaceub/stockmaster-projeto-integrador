@@ -55,8 +55,8 @@ Em **Render → `estoque-master` → Environment**:
 | Variável | Valor | Observação |
 |---|---|---|
 | `Gemini__ApiKey` | Chave do Google AI Studio (segredo) | Sem ela, `analyze-image` responde 503 |
-| `Gemini__Model` | `gemini-flash-lite-latest` | Modelo principal (rápido, 1,5 a 3 s) |
-| `Gemini__FallbackModel` | `gemini-flash-latest` | Usado se o principal estiver sobrecarregado |
+| `Gemini__Model` | `gemini-3.5-flash-lite` | Modelo principal, versão fixa |
+| `Gemini__FallbackModel` | `gemini-3.6-flash` | Usado só se o principal responder 429, 503 ou 404 |
 | `Gemini__MaxPerUserPerHour` | `30` (opcional) | Protege a cota gratuita |
 
 > Nunca coloque a chave no repositório, em chat ou em issue. Ela vai só no painel do Render.

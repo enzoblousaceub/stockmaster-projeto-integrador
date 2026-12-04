@@ -55,7 +55,8 @@ builder.Services.AddScoped<backend.Services.StockService>();
 builder.Services.AddScoped<backend.Services.ForecastService>();
 
 // Reconhecimento de produto por foto (Gemini). Sem Gemini__ApiKey o endpoint responde 503.
-builder.Services.AddHttpClient<backend.Ai.IVisionService, backend.Ai.GeminiVisionService>(c => c.Timeout = TimeSpan.FromSeconds(60));
+// Singleton: o cliente do SDK guarda o proprio HttpClient e deve ser reaproveitado entre requisicoes.
+builder.Services.AddSingleton<backend.Ai.IVisionService, backend.Ai.GeminiVisionService>();
 
 // Sem CORS: em producao o front e servido pelo mesmo host; em dev, o proxy do Angular repassa /api.
 
