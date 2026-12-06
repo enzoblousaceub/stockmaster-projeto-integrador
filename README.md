@@ -83,7 +83,7 @@ As telas escondem o que a pessoa não pode usar, mas quem garante a permissão �
 *   Formas de pagamento: **Dinheiro, Pix, Débito ou Crédito**. A venda não registra preço nem total.
 *   A venda é gravada de uma vez: **ou todos os itens saem do estoque, ou nenhum**. Se faltar peça, a tela mostra quanto há de cada item.
 *   A sacola sobrevive a uma falha de internet ou a recarregar a página (fica guardada na aba do navegador).
-*   **Desfazer:** até 5 minutos depois, por quem vendeu ou por um Dono. As peças voltam ao estoque e nada é apagado do histórico.
+*   **Desfazer:** até 5 minutos depois, por quem vendeu ou por um Dono. As peças voltam ao estoque e nada é apagado do histórico. É tudo ou nada: se um tamanho da venda (ou o produto) foi excluído do cadastro nesse meio tempo, o desfazer é recusado e nada muda.
 *   O Vendedor vê só as próprias vendas; o Dono vê todas.
 
 ### 2. Início (Dono e Consulta)

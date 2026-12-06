@@ -299,7 +299,10 @@ export class SaleComponent {
         const p = parseProblem(err);
         const msg = p.code === 'undo_expired'
           ? 'O prazo de 5 minutos acabou. Peça ao dono da loja para corrigir o estoque.'
-          : p.code === 'already_undone' ? 'Esta venda já tinha sido desfeita.' : 'Não deu para desfazer agora. Tente de novo.';
+          : p.code === 'already_undone' ? 'Esta venda já tinha sido desfeita.'
+          : p.code === 'variant_removed'
+            ? `Não deu para desfazer: um tamanho desta venda foi excluído do cadastro. Nada foi alterado. ${this.auth.isAdmin() ? 'Corrija o estoque pela ficha do produto.' : 'Peça ao dono da loja para corrigir o estoque.'}`
+          : 'Não deu para desfazer agora. Tente de novo.';
         this.snack.open(msg, 'Fechar', { duration: 6000 });
         this.loadRecent();
       }
