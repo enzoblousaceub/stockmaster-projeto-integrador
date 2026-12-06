@@ -5,7 +5,7 @@ import { forkJoin } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { ProductService } from '../../services/product.service';
 import { AuthService } from '../../core/auth.service';
-import { MOVEMENT_LABEL, MonthlyReport, Movement, MovementType, ProductForecast, ReportSummary, SizeForecast, reorderText } from '../../models/product.model';
+import { MonthlyReport, Movement, ProductForecast, ReportSummary, SizeForecast, isLoss, movementChip, reorderText } from '../../models/product.model';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -28,8 +28,15 @@ export class ReportsComponent {
   readonly state = signal<'loading' | 'error' | 'ready'>('loading');
   readonly report = signal<ReportSummary | null>(null);
   readonly recent = signal<Movement[]>([]);
-  readonly label = MOVEMENT_LABEL;
+  readonly movementChip = movementChip;
+  readonly isLoss = isLoss;
   readonly reorderText = reorderText;
+
+  /** Margem como % do valor vendido no período (nulo sem vendas com preço). */
+  readonly marginShare = computed(() => {
+    const r = this.report();
+    return r?.marginEstimate != null && r.revenueEstimate > 0 ? (r.marginEstimate / r.revenueEstimate) * 100 : null;
+  });
 
   /** Itens que precisam de compra, os que acabam antes primeiro. */
   readonly reorder = computed(() => (this.report()?.forecast ?? []).filter((f) => f.needsReorder));
@@ -91,6 +98,10 @@ export class ReportsComponent {
       change: before > 0 ? ((now - before) / before) * 100 : null
     };
   });
+
+  /** Mês em destaque no gráfico (índice nos últimos 12); começa no último mês fechado, que já tem comparação. */
+  readonly selectedMonth = signal(10);
+  readonly selectedBar = computed(() => this.monthBars()[this.selectedMonth()] ?? null);
 
   /** Melhor mês dos últimos 12 (rótulo direto no gráfico). */
   readonly bestMonth = computed(() => {
@@ -155,10 +166,6 @@ export class ReportsComponent {
     if (out > 0) return out === 1 ? '1 esgotado' : `${out} esgotados`;
     const days = this.missing(f).map((s) => s.daysToStockout).filter((d): d is number => d !== null);
     return days.length ? `~${Math.round(Math.min(...days))} dias` : 'no mínimo';
-  }
-
-  chipClass(type: MovementType): string {
-    return type === 'Entrada' ? 'chip chip--in' : type === 'Saida' ? 'chip chip--out' : 'chip chip--adj';
   }
 
   /** Data (yyyy-MM-dd) sem conversão de fuso: o servidor já agrupou no horário de Brasília. */

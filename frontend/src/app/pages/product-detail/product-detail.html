@@ -126,12 +126,13 @@
                   <li class="list-row hist">
                     <div class="grow">
                       <div class="title">
-                        <span [class]="chipClass(m.type)">{{ m.reason === 'Venda' ? 'Venda' : label[m.type] }}</span>
+                        @let chip = movementChip(m);
+                        <span [class]="chip.css">{{ chip.text }}</span>
                         @if (m.variantLabel && m.variantLabel !== 'Único') { <span class="hist-size">{{ variantText(m.variantLabel) }}</span> }
                       </div>
                       <div class="sub">{{ moveMeta(m) }}</div>
                     </div>
-                    <span class="end delta num" [class.pos]="m.delta > 0" [class.neg]="m.delta < 0">{{ m.delta > 0 ? '+' : '' }}{{ m.delta }}</span>
+                    <span class="end delta num" [class.pos]="m.delta > 0" [class.neg]="isLoss(m)">{{ m.delta > 0 ? '+' : '' }}{{ m.delta }}</span>
                   </li>
                 }
               </ul>

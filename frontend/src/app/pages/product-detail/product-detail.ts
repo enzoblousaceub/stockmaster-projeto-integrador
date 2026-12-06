@@ -12,8 +12,8 @@ import { AuthService } from '../../core/auth.service';
 import { messageFor, parseProblem } from '../../core/api-error';
 import { DeleteDialogComponent } from '../../components/delete-dialog/delete-dialog';
 import {
-  MOVEMENT_LABEL, Movement, MovementType, PAYMENT_LABEL, Product, ProductForecast, Variant, isSingle, levelOf, materialsOf,
-  monogram, productImageUrl, reorderText, variantText
+  Movement, PAYMENT_LABEL, Product, ProductForecast, Variant, isLoss, isSingle, levelOf, materialsOf,
+  monogram, movementChip, productImageUrl, reorderText, variantText
 } from '../../models/product.model';
 
 /** Motivos prontos da saída que não é venda; "Outro" abre um campo de texto. */
@@ -36,7 +36,8 @@ export class ProductDetailComponent {
   private snack = inject(MatSnackBar);
   private destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
-  readonly label = MOVEMENT_LABEL;
+  readonly movementChip = movementChip;
+  readonly isLoss = isLoss;
   readonly paymentLabel = PAYMENT_LABEL;
   readonly variantText = variantText;
   readonly levelOf = levelOf;
@@ -123,13 +124,10 @@ export class ProductDetailComponent {
   moveMeta(m: Movement): string {
     const parts = [formatDate(m.occurredAt, 'dd/MM/yy HH:mm', 'pt-BR')];
     if (m.paymentMethod) parts.push(this.paymentLabel[m.paymentMethod]);
-    if (m.reason && m.reason !== 'Venda') parts.push(m.reason);
+    // "Perda" já está escrito no selo
+    if (m.reason && m.reason !== 'Venda' && m.reason !== 'Perda') parts.push(m.reason);
     if (m.createdBy && m.createdBy !== 'seed') parts.push(m.createdBy);
     return parts.join(', ');
-  }
-
-  chipClass(type: MovementType): string {
-    return type === 'Entrada' ? 'chip chip--in' : type === 'Saida' ? 'chip chip--out' : 'chip chip--adj';
   }
 
   // ---------- entrada ----------
