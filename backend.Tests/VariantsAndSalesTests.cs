@@ -344,6 +344,58 @@ public class VariantsAndSalesTests : IClassFixture<ApiFactory>
         Assert.Equal("already_undone", (await again.ReadProblemAsync()).Code);
     }
 
+    /// <summary>BUG-001: tamanho removido depois da venda. Desfazer e tudo ou nada: nao devolve so parte das pecas.</summary>
+    [Fact]
+    public async Task Undo_WithRemovedSize_Returns409_AndChangesNothing()
+    {
+        var p = await CreateGridAsync(q38: 5, q40: 5, qSarja: 2);
+        var v38 = p.Variants[0];
+        var v40 = p.Variants[1];
+        var sarja = p.Variants[2];
+        var sale = (await (await SellAsync(_admin, "Pix", (v38.Id, 2), (v40.Id, 1))).Content.ReadFromJsonAsync<SaleResponse>())!;
+
+        // o tamanho 40 sai do cadastro (as 4 que sobraram saem como ajuste)
+        var put = await _admin.PutAsJsonAsync($"/api/products/{p.Id}", new
+        {
+            name = p.Name, category = "Calças", price = 299.9m, cost = 150m,
+            variants = new object[]
+            {
+                new { id = v38.Id, size = "38", material = "Jeans", quantity = 3, minStock = 2 },
+                new { id = sarja.Id, size = "38", material = "Sarja", quantity = 2, minStock = 1 },
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        var before = (await HistoryAsync(p.Id))!.Count;
+
+        var undo = await _admin.PostAsync($"/api/sales/{sale.Id}/undo", null);
+        Assert.Equal(HttpStatusCode.Conflict, undo.StatusCode);
+        Assert.Equal("variant_removed", (await undo.ReadProblemAsync()).Code);
+
+        // nada mudou: saldo, historico e a venda continua valida
+        var after = (await GetAsync(p.Id))!;
+        Assert.Equal(3, after.Variants.Single(v => v.Id == v38.Id).Quantity);
+        Assert.Equal(5, after.Quantity);
+        var history = (await HistoryAsync(p.Id))!;
+        Assert.Equal(before, history.Count);
+        Assert.DoesNotContain(history, m => m.Reason == "Venda desfeita");
+        Assert.Equal(after.Quantity, history.Where(m => m.VariantId != null).Sum(m => m.Delta));
+        var stored = (await _admin.GetFromJsonAsync<SaleResponse>($"/api/sales/{sale.Id}"))!;
+        Assert.Null(stored.UndoneAt);
+    }
+
+    [Fact]
+    public async Task Undo_AfterProductDeleted_Returns409()
+    {
+        var p = await CreateGridAsync(q38: 5);
+        var sale = (await (await SellAsync(_admin, "Pix", (p.Variants[0].Id, 1))).Content.ReadFromJsonAsync<SaleResponse>())!;
+        Assert.Equal(HttpStatusCode.NoContent, (await _admin.DeleteAsync($"/api/products/{p.Id}")).StatusCode);
+
+        var undo = await _admin.PostAsync($"/api/sales/{sale.Id}/undo", null);
+        Assert.Equal(HttpStatusCode.Conflict, undo.StatusCode);
+        Assert.Equal("variant_removed", (await undo.ReadProblemAsync()).Code);
+        Assert.Null((await _admin.GetFromJsonAsync<SaleResponse>($"/api/sales/{sale.Id}"))!.UndoneAt);
+    }
+
     [Fact]
     public async Task Undo_AfterWindow_Returns409()
     {

@@ -80,6 +80,8 @@ namespace backend.Controllers
                     $"So da para desfazer ate {(int)Sale.UndoWindow.TotalMinutes} minutos depois da venda. Peca ao Dono para corrigir o estoque."),
                 SaleOutcome.OutOfRange => Fail(409, "quantity_out_of_range", "Quantidade invalida",
                     $"O saldo deve ficar entre 0 e {Limits.MaxValue}."),
+                SaleOutcome.VariantRemoved => Fail(409, "variant_removed", "Tamanho excluido",
+                    "Nao foi possivel desfazer esta venda porque um ou mais tamanhos dos produtos foram excluidos do cadastro. Nada foi alterado: corrija o estoque pela ficha do produto."),
                 _ => Ok(await LoadAsync(id, ct))
             };
         }

@@ -10,7 +10,7 @@ namespace backend.Services
     public record StockResult(StockOutcome Outcome, Product? Product = null, StockMovement? Movement = null,
         ProductVariant? Variant = null);
 
-    public enum SaleOutcome { Ok, VariantNotFound, InsufficientStock, NotFound, AlreadyUndone, NotOwner, UndoExpired, OutOfRange }
+    public enum SaleOutcome { Ok, VariantNotFound, InsufficientStock, NotFound, AlreadyUndone, NotOwner, UndoExpired, OutOfRange, VariantRemoved }
 
     /// <summary>Falta de estoque numa venda: variacao, quanto foi pedido e quanto ha.</summary>
     public record Shortage(int VariantId, string ProductName, string VariantLabel, int Requested, int Available);
@@ -142,7 +142,8 @@ namespace backend.Services
         /// <summary>
         /// Desfaz uma venda dentro de <see cref="Sale.UndoWindow"/>: devolve cada item ao estoque com uma Entrada
         /// "Venda desfeita" ligada a mesma venda. Nada e apagado. So quem registrou (ou um Admin) pode desfazer.
-        /// Itens cuja variacao foi removida nesse meio tempo nao tem para onde voltar e sao ignorados.
+        /// Tudo ou nada: se o tamanho de algum item foi removido do cadastro nesse meio tempo (ou o produto foi excluido),
+        /// a peca nao tem para onde voltar, entao nada e devolvido e a venda continua valida (<see cref="SaleOutcome.VariantRemoved"/>).
         /// </summary>
         public async Task<SaleResult> UndoSaleAsync(long saleId, string? actor, bool isAdmin, CancellationToken ct)
         {
@@ -165,6 +166,9 @@ namespace backend.Services
             var variants = (await _db.ProductVariants
                 .FromSqlInterpolated($"SELECT * FROM \"ProductVariants\" WHERE \"Id\" = ANY({ids}) ORDER BY \"Id\" FOR UPDATE")
                 .ToListAsync(ct)).ToDictionary(v => v.Id);
+            // tamanho removido (ou produto excluido): a FK do item fica nula. Recusa antes de mexer em qualquer saldo.
+            if (outs.Any(m => m.VariantId is not int vid || !variants.ContainsKey(vid)))
+                return new SaleResult(SaleOutcome.VariantRemoved, sale);
             var productIds = variants.Values.Select(v => v.ProductId).Distinct().OrderBy(i => i).ToArray();
             var products = (await _db.Products
                 .FromSqlInterpolated($"SELECT * FROM \"Products\" WHERE \"Id\" = ANY({productIds}) ORDER BY \"Id\" FOR UPDATE")
@@ -172,7 +176,7 @@ namespace backend.Services
 
             foreach (var m in outs)
             {
-                if (m.VariantId is not int vid || !variants.TryGetValue(vid, out var v)) continue;
+                var v = variants[m.VariantId!.Value];
                 var p = products[v.ProductId];
                 var qty = -m.Delta;
                 if (v.Quantity + (long)qty > Limits.MaxValue || p.Quantity + (long)qty > Limits.MaxValue)
