@@ -44,6 +44,15 @@
   --sm-on-danger: #ffffff;
   --sm-scrim: rgb(19 33 63 / 45%);
   --sm-lift: 0 10px 30px rgb(19 33 63 / 16%);
+
+  /* Gráficos e formas de pagamento: cores de identidade, conferidas para daltonismo (claro e escuro).
+     Vermelho/verde/âmbar ficam só para estado (esgotado, perda, subiu/caiu). */
+  --sm-chart-main: #1f4fd1;  /* vendas / saídas */
+  --sm-chart-in: #f47230;    /* entradas de mercadoria */
+  --sm-pay-pix: #00b894;
+  --sm-pay-cash: #f47230;
+  --sm-pay-debit: #257de0;
+  --sm-pay-credit: #ee7fac;
 }
 
 @mixin sm-dark-tokens {
@@ -68,6 +77,13 @@
   --sm-on-danger: #0d1526;
   --sm-scrim: rgb(0 0 0 / 60%);
   --sm-lift: 0 10px 30px rgb(0 0 0 / 45%);
+
+  --sm-chart-main: #338ced;
+  --sm-chart-in: #e76624;
+  --sm-pay-pix: #00a888;
+  --sm-pay-cash: #e76624;
+  --sm-pay-debit: #338ced;
+  --sm-pay-credit: #e24d8b;
 }
 
 @mixin sm-theme($type) {
@@ -259,8 +275,16 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .chip--low, .chip--adj { background: var(--sm-warning-soft); color: var(--sm-warning); }
 .chip--out { background: var(--sm-danger-soft); color: var(--sm-danger); }
 .chip--info { background: var(--sm-primary-soft); color: var(--sm-primary); }
+/* venda e saídas comuns: neutro (vermelho só para perda/defeito) */
+.chip--sale { background: var(--sm-surface-2); color: var(--sm-text-2); box-shadow: inset 0 0 0 1px var(--sm-border); }
 .pos { color: var(--sm-success); }
 .neg { color: var(--sm-danger); }
+/* subiu/caiu: cor + seta, nunca só a cor */
+.up, .down { font-weight: 700; white-space: nowrap; }
+.up, .kpi-sub.up { color: var(--sm-success); }
+.down, .kpi-sub.down { color: var(--sm-danger); }
+.up::before { content: '▲\00a0'; font-size: 0.75em; }
+.down::before { content: '▼\00a0'; font-size: 0.75em; }
 .muted { color: var(--sm-text-2); }
 .small { font-size: 0.875rem; }
 

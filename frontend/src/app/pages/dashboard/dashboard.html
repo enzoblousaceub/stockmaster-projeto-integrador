@@ -54,6 +54,9 @@
                     <span class="kpi-label">Vendas hoje</span>
                     <span class="kpi-value">{{ t.count }}</span>
                     <span class="kpi-sub">{{ t.pieces }} {{ t.pieces === 1 ? 'peça' : 'peças' }}</span>
+                    @if (todayDiff(); as d) {
+                      <span class="kpi-sub" [class.up]="d > 0" [class.down]="d < 0">{{ d > 0 ? '+' + d : '−' + -d }} que ontem</span>
+                    }
                   </div>
                   <div class="kpi">
                     <span class="kpi-label">Ontem</span>
@@ -71,13 +74,21 @@
               }
               @if (payments(); as pay) {
                 <h3 class="sub-title" id="pay-title">Pagamentos de hoje</h3>
+                @if (pay.total > 0) {
+                  <!-- quanto cada forma pesa no dia; os nomes e a % estão nos cartões abaixo -->
+                  <div class="pay-share" aria-hidden="true">
+                    @for (p of pay.items; track p.method) {
+                      @if (p.amount > 0) { <span [class]="'pay-seg pay--' + p.key" [style.flex-grow]="p.amount"></span> }
+                    }
+                  </div>
+                }
                 <ul class="pay" aria-labelledby="pay-title">
                   @for (p of pay.items; track p.method) {
-                    <li class="pay-item" [class.pay-item--zero]="p.sales === 0">
+                    <li [class]="'pay-item pay--' + p.key" [class.pay-item--zero]="p.sales === 0">
                       <mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>
                       <span class="pay-label">{{ paymentLabel[p.method] }}</span>
                       <span class="pay-value num">{{ p.amount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</span>
-                      <span class="pay-sub">{{ p.sales === 1 ? '1 venda' : p.sales + ' vendas' }}</span>
+                      <span class="pay-sub">{{ p.sales === 1 ? '1 venda' : p.sales + ' vendas' }}@if (pay.total > 0 && p.sales > 0) { · {{ p.share }}% }</span>
                     </li>
                   }
                 </ul>

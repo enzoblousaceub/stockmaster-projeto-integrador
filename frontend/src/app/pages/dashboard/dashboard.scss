@@ -21,6 +21,7 @@
 /* os três números lado a lado também no celular */
 .kpis-3 { flex-wrap: nowrap; margin-bottom: 10px; }
 .kpis-3 .kpi { flex: 1 1 0; min-width: 0; }
+.kpis-3 .kpi-sub.up, .kpis-3 .kpi-sub.down { font-size: 0.85rem; }
 @media (max-width: 479px) { .kpis-3 .kpi { padding: 12px 10px; } .kpis-3 .kpi-label { font-size: 0.85rem; } }
 .time { color: var(--sm-text-2); font-weight: 700; width: 48px; flex-shrink: 0; }
 /* nome comprido: até duas linhas, sem cortar palavra por palavra no celular estreito */
@@ -33,12 +34,20 @@
 .sub-title { margin: 6px 0 8px; font-size: 1.05rem; font-weight: 700; }
 .pay { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (min-width: 720px) { .pay { grid-template-columns: repeat(4, 1fr); } }
+/* cada forma tem a sua cor (ícone, faixa do cartão e pedaço da barra); o texto fica nas cores de texto */
+.pay--pix { --pay: var(--sm-pay-pix); }
+.pay--cash { --pay: var(--sm-pay-cash); }
+.pay--debit { --pay: var(--sm-pay-debit); }
+.pay--credit { --pay: var(--sm-pay-credit); }
+.pay-share { display: flex; gap: 2px; height: 10px; margin-bottom: 10px; border-radius: 5px; overflow: hidden; }
+.pay-seg { flex: 1 1 0; min-width: 4px; background: var(--pay); }
 .pay-item {
   display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; min-width: 0;
   padding: 12px; border-radius: var(--sm-radius); background: var(--sm-surface); border: 1px solid var(--sm-border);
-  mat-icon { width: 22px; height: 22px; font-size: 22px; color: var(--sm-primary); }
+  box-shadow: inset 4px 0 0 var(--pay, var(--sm-primary));
+  mat-icon { width: 22px; height: 22px; font-size: 22px; color: var(--pay, var(--sm-primary)); }
 }
-.pay-item--zero { .pay-value, mat-icon { color: var(--sm-text-2); } }
+.pay-item--zero { box-shadow: none; .pay-value, mat-icon { color: var(--sm-text-2); } }
 .pay-label { font-weight: 700; }
 .pay-value, .pay-sub { grid-column: 1 / -1; }
 .pay-value { margin-top: 4px; font-family: var(--sm-font-display); font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
@@ -62,7 +71,7 @@
   &:focus-visible { outline: 2px solid var(--sm-primary); outline-offset: 2px; }
 }
 .bar-track { height: 96px; display: flex; align-items: flex-end; justify-content: center; }
-.bar-fill { width: min(100%, 28px); min-height: 0; border-radius: 4px 4px 0 0; background: var(--sm-primary); opacity: 0.55; transition: opacity 0.15s; }
+.bar-fill { width: min(100%, 28px); min-height: 0; border-radius: 4px 4px 0 0; background: var(--sm-chart-main); opacity: 0.45; transition: opacity 0.15s; }
 .bar--on .bar-fill { opacity: 1; }
 .bar-fill--zero { height: 2px !important; opacity: 0.35; border-radius: 1px; background: var(--sm-text-2); }
 .bar-label { font-size: 0.8rem; font-weight: 600; text-align: center; white-space: nowrap; text-transform: lowercase; }

@@ -15,6 +15,8 @@ interface EndingSoon { product: ProductForecast; size: SizeForecast; }
 interface WeekBar { date: string; pieces: number; label: string; long: string; height: number; today: boolean; }
 
 const DAY = 86_400_000;
+/** Classe de cor de cada forma de pagamento (cores em styles.scss, --sm-pay-*). */
+const PAY_KEY: Record<PaymentMethod, string> = { Pix: 'pix', Dinheiro: 'cash', Debito: 'debit', Credito: 'credit' };
 /** "segunda-feira, 30/11" vira "Segunda-feira, 30/11" (o CSS capitalize faria "Segunda-Feira") */
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -99,7 +101,16 @@ export class DashboardComponent {
     const list = this.home()?.paymentsToday;
     if (!list) return null;
     const icon = (m: PaymentMethod) => PAYMENT_METHODS.find((p) => p.value === m)?.icon ?? 'payments';
-    return { total: list.reduce((s, p) => s + p.amount, 0), items: list.map((p) => ({ ...p, icon: icon(p.method) })) };
+    const total = list.reduce((s, p) => s + p.amount, 0);
+    return {
+      total,
+      items: list.map((p) => ({ ...p, icon: icon(p.method), key: PAY_KEY[p.method], share: total > 0 ? Math.round((p.amount / total) * 100) : 0 }))
+    };
+  });
+  /** Vendas de hoje contra ontem (número de vendas); nulo sem dados. */
+  readonly todayDiff = computed(() => {
+    const t = this.todaySales();
+    return t ? t.count - t.yesterdayCount : null;
   });
   readonly visibleStale = computed(() => {
     const list = this.home()?.stale ?? [];

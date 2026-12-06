@@ -25,11 +25,12 @@
     @case ('ready') {
       @if (report(); as r) {
         <section class="kpis" aria-label="Indicadores do período">
-          <div class="kpi"><span class="kpi-label">Entradas</span><span class="kpi-value num pos">+{{ r.inQuantity | number }}</span><span class="kpi-sub">unidades em {{ r.days }} dias</span></div>
-          <div class="kpi"><span class="kpi-label">Saídas</span><span class="kpi-value num neg">−{{ r.outQuantity | number }}</span><span class="kpi-sub">{{ r.soldQuantity | number }} em vendas, {{ r.outQuantity - r.soldQuantity | number }} por outros motivos</span></div>
+          <div class="kpi"><span class="kpi-label"><span class="sw sw-in" aria-hidden="true"></span>Entradas</span><span class="kpi-value num">+{{ r.inQuantity | number }}</span><span class="kpi-sub">unidades em {{ r.days }} dias</span></div>
+          <div class="kpi"><span class="kpi-label"><span class="sw sw-out" aria-hidden="true"></span>Saídas</span><span class="kpi-value num">−{{ r.outQuantity | number }}</span><span class="kpi-sub">{{ r.soldQuantity | number }} em vendas, {{ r.outQuantity - r.soldQuantity | number }} por outros motivos</span></div>
           <div class="kpi"><span class="kpi-label">Vendas estimadas</span><span class="kpi-value num">{{ r.revenueEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">pelo preço do dia da venda</span></div>
           @if (auth.seesCost()) {
-            <div class="kpi"><span class="kpi-label">Margem estimada</span><span class="kpi-value num">{{ r.marginEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }}</span><span class="kpi-sub">preço − custo das vendas</span></div>
+            <div class="kpi"><span class="kpi-label">Margem estimada</span><span class="kpi-value num" [class.neg]="(r.marginEstimate ?? 0) < 0">{{ r.marginEstimate | currency: 'BRL' : 'symbol' : '1.0-0' }}</span>
+              <span class="kpi-sub">@if (marginShare(); as s) { <b [class.neg]="s < 0">{{ s | number: '1.0-0' }}%</b> do valor vendido } @else { preço − custo das vendas }</span></div>
           }
         </section>
         @if (r.soldWithoutPrice > 0) {
@@ -52,7 +53,7 @@
                   <span class="kpi-label">{{ y.year }} até {{ y.until }}</span>
                   <span class="kpi-value num">{{ fmt(y.now) }}</span>
                   @if (y.change !== null) {
-                    <span class="kpi-sub"><b [class.pos]="y.change >= 0.5" [class.neg]="y.change <= -0.5">{{ pct(y.change) }}</b> sobre {{ y.year - 1 }} no mesmo período</span>
+                    <span class="kpi-sub"><b [class.up]="y.change >= 0.5" [class.down]="y.change <= -0.5">{{ pct(y.change) }}</b> sobre {{ y.year - 1 }} no mesmo período</span>
                   }
                 </div>
                 <div class="year-prev">
@@ -63,21 +64,31 @@
             }
 
             <div class="legend" aria-hidden="true"><span class="sw sw-now"></span>Últimos 12 meses <span class="sw sw-prev"></span>Mesmo mês do ano anterior</div>
-            <div class="mchart" role="img" [attr.aria-label]="'Vendas por mês nos últimos 12 meses, comparadas ao mesmo mês do ano anterior. Detalhes na tabela abaixo.'">
-              @for (b of monthBars(); track b.key) {
-                <div class="month" [title]="b.label + '/' + b.year + ': ' + fmt(b.value) + (b.partial ? ' (até hoje)' : '') + '\n' + b.label + '/' + (b.year - 1) + ': ' + fmt(b.prev)">
+            <div class="mchart" role="group" aria-label="Vendas por mês nos últimos 12 meses. Toque num mês para comparar com o ano anterior; detalhes também na tabela abaixo.">
+              @for (b of monthBars(); track b.key; let i = $index) {
+                <button type="button" class="month" [class.month--on]="i === selectedMonth()" [attr.aria-pressed]="i === selectedMonth()"
+                  [attr.aria-label]="b.label + '/' + b.year + ': ' + fmt(b.value) + (b.partial ? ' até hoje' : '')" (click)="selectedMonth.set(i)">
                   @if (b.key === bestMonth()) { <span class="best num" [style.bottom.%]="b.pct">{{ fmt(b.value, true) }}</span> }
                   <span class="mbar mbar-prev" [style.height.%]="b.prevPct"></span>
                   <span class="mbar mbar-now" [class.partial]="b.partial" [style.height.%]="b.pct"></span>
-                </div>
+                </button>
               }
             </div>
             <div class="maxis muted small" aria-hidden="true">
-              @for (b of monthBars(); track b.key) {
-                <span>{{ b.label }}@if (b.showYear) {<br><b>{{ b.year }}</b>}</span>
+              @for (b of monthBars(); track b.key; let i = $index) {
+                <span [class.on]="i === selectedMonth()">{{ b.label }}@if (b.showYear) {<br><b>{{ b.year }}</b>}</span>
               }
             </div>
-            <p class="hint">{{ monthNames[mo.months[23].month - 1] }}/{{ mo.months[23].year }} ainda em andamento (barra clara). Os valores usam o preço do dia de cada venda.</p>
+            @if (selectedBar(); as b) {
+              <div class="mreadout" aria-live="polite">
+                <span class="mreadout-month">{{ b.label }}/{{ b.year }}@if (b.partial) { <span class="muted"> (até hoje)</span> }</span>
+                <strong class="num">{{ fmt(b.value) }}</strong>
+                <span class="mreadout-prev muted">{{ b.label }}/{{ b.year - 1 }}: <span class="num">{{ fmt(b.prev) }}</span>
+                  @if (!b.partial && b.change !== null) { <b [class.up]="b.change >= 0.5" [class.down]="b.change <= -0.5">{{ pct(b.change) }}</b> }
+                </span>
+              </div>
+            }
+            <p class="hint">{{ monthNames[mo.months[23].month - 1] }}/{{ mo.months[23].year }} ainda em andamento (barra listrada). Os valores usam o preço do dia de cada venda.</p>
 
             <details class="as-table">
               <summary>Ver em tabela</summary>
@@ -86,7 +97,7 @@
                 <thead><tr><th scope="col">Mês</th><th scope="col" class="r">{{ measure() === 'revenue' ? 'Vendas (R$)' : 'Peças' }}</th><th scope="col" class="r">Ano anterior</th><th scope="col" class="r">Variação</th></tr></thead>
                 <tbody>
                   @for (b of monthBars(); track b.key) {
-                    <tr><td>{{ b.label }}/{{ b.year }}@if (b.partial) { <span class="muted small"> (até hoje)</span> }</td><td class="r num">{{ fmt(b.value) }}</td><td class="r num">{{ fmt(b.prev) }}</td><td class="r num" [class.pos]="!b.partial && (b.change ?? 0) >= 0.5" [class.neg]="!b.partial && (b.change ?? 0) <= -0.5">{{ b.partial ? '—' : pct(b.change) }}</td></tr>
+                    <tr><td>{{ b.label }}/{{ b.year }}@if (b.partial) { <span class="muted small"> (até hoje)</span> }</td><td class="r num">{{ fmt(b.value) }}</td><td class="r num">{{ fmt(b.prev) }}</td><td class="r num"><span [class.up]="!b.partial && (b.change ?? 0) >= 0.5" [class.down]="!b.partial && (b.change ?? 0) <= -0.5">{{ b.partial ? '—' : pct(b.change) }}</span></td></tr>
                   }
                 </tbody>
               </table></div>
@@ -98,12 +109,12 @@
 
         <section class="panel chart-panel" aria-labelledby="chart-title">
           <h2 id="chart-title"><mat-icon aria-hidden="true">bar_chart</mat-icon>Entradas e saídas por dia</h2>
-          <div class="legend" aria-hidden="true"><span class="sw sw-in"></span>Entradas <span class="sw sw-out"></span>Saídas</div>
+          <div class="legend" aria-hidden="true"><span class="sw sw-out"></span>Saídas <span class="sw sw-in"></span>Entradas</div>
           <div class="chart" role="img" [attr.aria-label]="'Entradas: ' + r.inQuantity + ' unidades; saídas: ' + r.outQuantity + ' unidades nos últimos ' + r.days + ' dias'">
             @for (b of bars(); track b.date) {
-              <div class="day" [title]="dayLabel(b.date) + ': +' + b.in + ' / −' + b.out">
-                <span class="bar bar-in" [style.height.%]="b.inPct"></span>
+              <div class="day" [title]="dayLabel(b.date) + ': saídas ' + b.out + ', entradas ' + b.in">
                 <span class="bar bar-out" [style.height.%]="b.outPct"></span>
+                <span class="bar bar-in" [style.height.%]="b.inPct"></span>
               </div>
             }
           </div>
@@ -147,7 +158,7 @@
                 <thead><tr><th scope="col">Produto</th><th scope="col" class="r">Vendidas</th><th scope="col" class="r">{{ auth.seesCost() ? 'Margem' : 'Vendas' }}</th></tr></thead>
                 <tbody>
                   @for (t of r.topSellers; track t.productId) {
-                    <tr><td><a [routerLink]="['/products', t.productId]">{{ t.name }}</a></td><td class="r num">{{ t.soldQuantity | number }}</td><td class="r num">{{ (auth.seesCost() ? t.margin : t.revenue) | currency: 'BRL' : 'symbol' : '1.0-0' }}</td></tr>
+                    <tr><td><a [routerLink]="['/products', t.productId]">{{ t.name }}</a></td><td class="r num">{{ t.soldQuantity | number }}</td><td class="r num" [class.neg]="auth.seesCost() && (t.margin ?? 0) < 0">{{ (auth.seesCost() ? t.margin : t.revenue) | currency: 'BRL' : 'symbol' : '1.0-0' }}</td></tr>
                   }
                 </tbody>
               </table></div>
@@ -197,8 +208,9 @@
                   <tr>
                     <td class="num">{{ m.occurredAt | date: 'dd/MM HH:mm' }}</td>
                     <td>@if (m.productId) { <a [routerLink]="['/products', m.productId]">{{ m.productName }}</a> } @else { <span class="muted">{{ m.productName }} (excluído)</span> }</td>
-                    <td><span [class]="chipClass(m.type)">{{ label[m.type] }}</span></td>
-                    <td class="r num" [class.pos]="m.delta > 0" [class.neg]="m.delta < 0">{{ m.delta > 0 ? '+' : '' }}{{ m.delta | number }}</td>
+                    @let chip = movementChip(m);
+                    <td><span [class]="chip.css">{{ chip.text }}</span></td>
+                    <td class="r num" [class.pos]="m.delta > 0" [class.neg]="isLoss(m)">{{ m.delta > 0 ? '+' : '' }}{{ m.delta | number }}</td>
                     <td class="hide-sm">{{ m.reason ?? '—' }}</td>
                   </tr>
                 }

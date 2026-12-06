@@ -193,6 +193,22 @@ export interface MonthlyReport {
 /** Rótulo exibido para o tipo (a API usa "Saida" sem acento). */
 export const MOVEMENT_LABEL: Record<MovementType, string> = { Entrada: 'Entrada', Saida: 'Saída', Ajuste: 'Ajuste' };
 
+/** Saídas que são prejuízo: as únicas em vermelho (venda e as outras saídas ficam neutras). */
+export const LOSS_REASONS = ['Perda', 'Peça com defeito'];
+
+export function isLoss(m: Pick<Movement, 'type' | 'reason'>): boolean {
+  return m.type === 'Saida' && LOSS_REASONS.includes(m.reason ?? '');
+}
+
+/** Selo da movimentação: venda e saída comum neutras, perda/defeito em vermelho com o motivo escrito. */
+export function movementChip(m: Pick<Movement, 'type' | 'reason' | 'saleId'>): { css: string; text: string } {
+  if (m.type === 'Entrada') return { css: 'chip chip--in', text: 'Entrada' };
+  if (m.type === 'Ajuste') return { css: 'chip chip--adj', text: 'Ajuste' };
+  if (m.saleId !== null || m.reason === 'Venda') return { css: 'chip chip--sale', text: 'Venda' };
+  if (isLoss(m)) return { css: 'chip chip--out', text: m.reason === 'Perda' ? 'Perda' : 'Defeito' };
+  return { css: 'chip chip--sale', text: 'Saída' };
+}
+
 /** URL da imagem com versão (o navegador pode guardar em cache até a próxima troca). */
 export function productImageUrl(p: Pick<Product, 'id' | 'imageUpdatedAt'>): string | null {
   return p.imageUpdatedAt ? `/api/products/${p.id}/image?v=${encodeURIComponent(p.imageUpdatedAt)}` : null;

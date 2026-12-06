@@ -7,11 +7,13 @@
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .legend { display: flex; align-items: center; gap: 6px; margin: -4px 0 8px; color: var(--sm-text-2); font-size: 0.75rem; }
 .sw { width: 10px; height: 10px; border-radius: 2px; margin-left: 8px; }
-.sw-in, .bar-in { background: var(--sm-success); }
-.sw-out, .bar-out { background: var(--sm-danger); }
+/* saídas (quase sempre venda) no azul dos gráficos; entradas em laranja. Vermelho fica para problema. */
+.sw-in, .bar-in { background: var(--sm-chart-in); }
+.sw-out, .bar-out { background: var(--sm-chart-main); }
+.kpi-label .sw { display: inline-block; margin: 0 6px 0 0; vertical-align: 1px; }
 .chart { display: flex; align-items: flex-end; gap: 2px; height: 140px; padding-bottom: 2px; border-bottom: 1px solid var(--sm-border); }
 .day { flex: 1; display: flex; align-items: flex-end; gap: 1px; height: 100%; min-width: 0; }
-.bar { flex: 1; min-height: 0; border-radius: 2px 2px 0 0; opacity: 0.85; }
+.bar { flex: 1; min-height: 0; border-radius: 2px 2px 0 0; }
 .axis { display: flex; justify-content: space-between; margin-top: 4px; }
 .total { margin: 12px 0 0; text-align: right; }
 
@@ -21,15 +23,28 @@
 .year-row { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-bottom: 16px; > div { display: flex; flex-direction: column; gap: 2px; } }
 .year-now .kpi-value { font-size: 1.85rem; }
 .year-prev .kpi-value { font-size: 1.25rem; }
-.sw-now, .mbar-now { background: var(--sm-primary); }
+.sw-now, .mbar-now { background: var(--sm-chart-main); }
 .sw-prev, .mbar-prev { background: var(--sm-border-strong); }
 .mchart { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-top: 22px; border-bottom: 1px solid var(--sm-border); }
-.month { position: relative; flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; min-width: 0; }
+/* a coluna inteira é o toque; o mês escolhido fica forte, os outros mais claros */
+.month {
+  position: relative; flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; min-width: 0;
+  padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer;
+  &:focus-visible { outline: 2px solid var(--sm-primary); outline-offset: 2px; border-radius: 4px; }
+}
 .mbar { flex: 1; min-height: 0; border-radius: 4px 4px 0 0; }
-.mbar-now.partial { background: color-mix(in srgb, var(--sm-primary) 35%, transparent); }
+.month:not(.month--on) .mbar-now { opacity: 0.45; }
+/* mês em andamento: listrado (não depende só da cor) */
+.mbar-now.partial {
+  background: repeating-linear-gradient(135deg, var(--sm-chart-main) 0 3px, color-mix(in srgb, var(--sm-chart-main) 35%, transparent) 3px 6px);
+}
 .best { position: absolute; left: 50%; transform: translate(-50%, -4px); margin-bottom: 0; white-space: nowrap; font-size: 0.75rem; font-weight: 700; color: var(--sm-text); pointer-events: none; }
-.maxis { display: flex; gap: 6px; margin-top: 4px; line-height: 1.25; span { flex: 1; min-width: 0; text-align: center; } b { color: var(--sm-text-2); font-weight: 600; } }
-.panel .maxis + .hint { margin: 14px 0 4px; }
+.maxis { display: flex; gap: 6px; margin-top: 4px; line-height: 1.25; span { flex: 1; min-width: 0; text-align: center; } b { color: var(--sm-text-2); font-weight: 600; } .on { color: var(--sm-text); font-weight: 800; } }
+.mreadout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 12px 2px 0; }
+.mreadout-month { font-weight: 600; color: var(--sm-text-2); }
+.mreadout strong { font-family: var(--sm-font-display); font-size: 1.15rem; }
+.mreadout-prev { flex-basis: 100%; font-size: 0.925rem; b { margin-left: 6px; } }
+.panel .mreadout + .hint { margin: 10px 0 4px; }
 .as-table { margin-top: 4px; summary { cursor: pointer; color: var(--sm-primary); font-weight: 600; min-height: 40px; display: flex; align-items: center; } }
 @media (max-width: 599px) { .mchart, .maxis { gap: 3px; } .mbar { border-radius: 3px 3px 0 0; } .maxis { font-size: 0.7rem; } }
 @media (max-width: 899px) { .cols { grid-template-columns: 1fr; } }
